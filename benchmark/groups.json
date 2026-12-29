@@ -1,5 +1,5 @@
 {
-  "tuning": {
+  "large": {
     "Wikimedia": ["wikipedia.org", "wikimedia.org", "wiktionary.org", "wikidata.org"],
     "Mozilla": ["mozilla.org", "firefox.com", "thunderbird.net"],
     "Python Software Foundation": ["python.org", "pypi.org"],
@@ -18,9 +18,7 @@
     "Debian": ["debian.org"],
     "Internet Archive": ["archive.org"],
     "Penske Media": ["variety.com", "rollingstone.com", "billboard.com", "theverge.com", "eater.com"],
-    "Lupa Systems": ["vox.com"]
-  },
-  "holdout": {
+    "Lupa Systems": ["vox.com"],
     "Ziff Davis": ["pcmag.com", "mashable.com", "ign.com"],
     "Future": ["techradar.com", "tomshardware.com", "pcgamer.com"],
     "People Inc.": ["investopedia.com", "allrecipes.com", "people.com"],
@@ -60,5 +58,27 @@
     "GIMP": ["gimp.org"],
     "Plausible": ["plausible.io"],
     "Posteo": ["posteo.de"]
+  },
+  "holdout": {
+    "Sublime HQ": ["sublimetext.com", "sublimemerge.com"],
+    "OpenStreetMap Foundation": ["openstreetmap.org", "osmfoundation.org"],
+    "The Document Foundation": ["documentfoundation.org", "libreoffice.org"],
+    "Eclipse Foundation": ["eclipse.org", "jakarta.ee", "adoptium.net"],
+    "OpenJS Foundation": ["openjsf.org", "nodejs.org", "jquery.com"],
+    "PINE64": ["pine64.org", "pine64.com"],
+    "Bitwarden": ["bitwarden.com", "passwordless.dev"],
+    "Deno": ["deno.com", "jsr.io"],
+    "HashiCorp": ["hashicorp.com", "vagrantup.com"],
+    "Wireshark Foundation": ["wireshark.org", "wiresharkfoundation.org"],
+    "Rust Foundation": ["rust-lang.org", "crates.io", "rustfoundation.org"],
+    "Free Software Foundation": ["fsf.org", "gnu.org", "defectivebydesign.org"],
+    "Software Freedom Conservancy": ["sfconservancy.org", "outreachy.org"],
+    "Xiph.Org": ["xiph.org", "opus-codec.org"],
+    "nginx": ["nginx.org"],
+    "PostgreSQL": ["postgresql.org"],
+    "HAProxy": ["haproxy.org"],
+    "VideoLAN": ["videolan.org"],
+    "Evrim Ağacı": ["evrimagaci.org"],
+    "Webrazzi": ["webrazzi.com"]
   }
 }

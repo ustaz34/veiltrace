@@ -79,7 +79,7 @@ export const GENERIC_CDN_SUFFIXES: readonly string[] = [
   // Maps, search, media
   "ytimg.com", "youtube-nocookie.com", "googlevideo.com", "ggpht.com",
   "googleusercontent.com", "googlesyndication.com", "googleadservices.com",
-  "googletagservices.com", "ampproject.org", "ampproject.net",
+  "googletagservices.com", "archive.org", "t.me", "threads.net", "ampproject.org", "ampproject.net",
   "mapbox.com", "openstreetmap.org", "algolia.net", "algolianet.com",
   "algolia.com", "cloudinary.com", "imgix.net", "unsplash.com", "gravatar.com",
   "giphy.com", "spotify.com", "soundcloud.com", "twitch.tv", "wistia.com",
@@ -293,7 +293,7 @@ export const SIGNAL_RULES: readonly SignalRule[] = [
   { key: "dnsVerifications", label: "Sahiplik Doğrulama Token'ı", weight: 50 },
   { key: "redirectTargets", label: "Yönlendirme Hedefi", weight: 45 },
   { key: "siteIdentity", label: "Sayfadaki İşletici Bilgisi", weight: 35 },
-  { key: "infraHosts", label: "Diğer Sitenin Sunucusu", weight: 35 },
+  { key: "infraHosts", label: "Diğer Sitenin Sunucusu", weight: 25 },
   { key: "telemetryIds", label: "Analitik veya SaaS Kimliği", weight: 45 },
   { key: "dmarcTargets", label: "DMARC Rapor Adresi", weight: 40 },
   { key: "reportingEndpoints", label: "HTTP Raporlama Ucu", weight: 40 },

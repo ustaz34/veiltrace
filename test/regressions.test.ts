@@ -381,6 +381,7 @@ test("operator details on the page are read and linked", () => {
     <a href="mailto:Info@acme.example.org?subject=x">mail</a>
     <a class="x" href="https://www.acme-legal.org/privacy-policy">privacy</a>
     <a href="https://policies.google.com/privacy">Google</a>
+    <a href="https://t.example.net/acmeprivacy">social</a> report copyright infringement here
     <footer>&copy; 2019-2026 <a href="/">Acme Labs Inc.</a> All rights reserved.</footer>`;
   assert.deepEqual(extractSiteIdentity(html, "a.example"), [
     "holder:acme labs inc",
@@ -393,14 +394,15 @@ test("operator details on the page are read and linked", () => {
   assert.equal(compare(same({ html: "© 2026 All rights reserved" })).reports[0].score, 0);
 });
 
-test("a policy or a mail server on the other site links them", () => {
+test("a policy on the other site links them, a mail server only supports it", () => {
   const policy = compare([
     { html: '<a href="https://site1.example/legal/privacy">p</a>' },
     {},
   ]);
   assert.equal(policy.reports[0].score, 35);
   const mail = compare([{ mailServers: ["mx.site1.example"] }, {}]);
-  assert.equal(mail.reports[0].score, 35);
+  assert.equal(mail.reports[0].score, 25);
+  assert.equal(mail.reports[0].evidence[0].strength, "supporting");
   const provider = compare(same({ nameservers: ["ns1.some-host.example"] }));
   assert.equal(provider.reports[0].score, 0);
 });

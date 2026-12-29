@@ -17,7 +17,7 @@ import {
 const groups = JSON.parse(
   await readFile(new URL("groups.json", import.meta.url), "utf8")
 ) as Record<string, Record<string, string[]>>;
-// The rules were adjusted after looking at "tuning"; "holdout" and "small" are fair tests.
+// The rules were adjusted after looking at "large" and "small"; only "holdout" is a fair test.
 const owner = new Map<string, string>();
 const setOf = new Map<string, string>();
 for (const [set, owners] of Object.entries(groups)) {

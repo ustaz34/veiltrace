@@ -6,11 +6,11 @@ import {
   uniqueSorted,
 } from "../utils.js";
 
-const POLICY_PATH =
-  /\/[^?#]*(?:privacy|terms|legal|imprint|impressum|gizlilik|kvkk|kullanim-kosullari|datenschutz)/i;
+const POLICY_SEGMENT =
+  /^(?:[a-z]+[-_])?(?:privacy|terms|legal|imprint|impressum|gizlilik|kvkk|kullanim|datenschutz)[a-z_-]{0,24}(?:\.[a-z]+)?$/i;
 
 const PLACEHOLDER_NAMES =
-  /^(?:all rights reserved|tüm hakları saklıdır|your company|company name|the authors?|the contributors|site name|copyright)\b/;
+  /^(?:all rights reserved|(?:tüm|her) hakk|powered by|designed by|developed by|built (?:by|with)|theme|your company|company name|the authors?|the contributors|site name|copyright)/;
 
 const PLACEHOLDER_HANDLES = new Set(["username", "site", "handle", "yoursite", "twitter", "x"]);
 
@@ -44,11 +44,13 @@ function copyrightHolders(html: string): string[] {
   );
   const holders: string[] = [];
   const pattern =
-    /(?:©|\bcopyright\b)[\s©]*(?:\(c\))?\s*(?:(?:19|20)\d\d(?:\s*[-–—]\s*(?:(?:19|20)\d\d|present|now))?)?[\s,.:]*([^\n|•·©]{3,80})/gi;
+    /(?:©|\bcopyright\b(?=[\s©]*(?:\(c\))?\s*(?:©|(?:19|20)\d\d)))[\s©]*(?:\(c\))?\s*(?:(?:19|20)\d\d(?:\s*[-–—]\s*(?:(?:19|20)\d\d|present|now))?)?[\s,.:]*([^\n|•·©]{3,80})/gi;
   for (const [, raw] of text.matchAll(pattern)) {
     const name = raw
       .toLocaleLowerCase("en")
+      .replace(/[\u0307®™;]/g, "")
       .replace(/\ball rights reserved.*$|tüm hakları.*$/, "")
+      .replace(/,? licensed under.*$/, "")
       .replace(/^by\s+/, "")
       .replace(/\.\s.*$/, "")
       .replace(/[\s,.]+$/, "")
@@ -84,7 +86,7 @@ export function extractSiteIdentity(html: string, selfDomain: string): string[] 
     }
     const host = url.hostname.replace(/^www\./, "");
     if (
-      POLICY_PATH.test(url.pathname) &&
+      url.pathname.split("/").some((part) => POLICY_SEGMENT.test(part)) &&
       isValidDomain(host) &&
       !isSameOrSubdomain(host, selfDomain) &&
       !isGenericCdn(host)

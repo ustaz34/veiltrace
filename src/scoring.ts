@@ -23,7 +23,6 @@ const OWNERSHIP_LAYERS = new Set<keyof DomainSignals>([
   "reportingEndpoints",
   "securityTxtSignals",
   "tlsSanDomains",
-  "infraHosts",
 ]);
 
 const NON_PUBLIC_LABELS =
@@ -166,7 +165,8 @@ function sharedValues(
     case "siteIdentity":
       return sharedMailboxes(a, b, layer);
     case "infraHosts":
-      // Sharing a provider proves nothing; running on the other site's servers does.
+      // Sharing a provider proves nothing. Using the other site's servers hints at
+      // one owner, but its customers do the same, so it stays supporting.
       return uniqueSorted([
         ...hostsUnder(a, b.domain),
         ...hostsUnder(b, a.domain),
