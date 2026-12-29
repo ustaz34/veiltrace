@@ -44,9 +44,22 @@ Run `veiltrace --help` for all options.
 
 70 and above is a strong link (`YUKSEK_ESLESME`), 30-69 a possible one (`ORTA_SUPHE`), below that no link (`DUSUK_BAGIMSIZ`), or insufficient data (`YETERSIZ_VERI`) when a page could not be read. The full weight table is in the [Turkish README](README.md#puanlama).
 
+## Accuracy
+
+On 29 December 2026, 82 sites with publicly known owners were scanned. A link means 30 points or more.
+
+| Set | Pairs | Right | Wrong | Missed | Precision | Recall |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Tuning (47 sites, rules were adjusted after seeing these) | 1081 | 45 | 2 | 5 | 0.96 | 0.90 |
+| Holdout (35 sites, not scanned before the rules were set) | 595 | 17 | 0 | 7 | 1.00 | 0.71 |
+| Between the two sets | 1645 | 0 | 0 | 0 | | |
+
+Both wrong links come from an old DMARC mailbox left on sites that were sold to different companies that year. These sites belong to large, known organisations; results for small sites, or for operators who hide their traces on purpose, may differ. Repeat it with `npm run benchmark`.
+
 ## Limits
 
-- **A score is not a probability.** The weights were set by hand and have not yet been measured against sites with known owners.
+- **A score is not a probability.** The weights were set by hand; the measurement above only tests the 30-point threshold.
+- **A trace can point to a former owner.** Records often stay behind after a site is sold.
 - **A shared trace does not always mean a shared owner.** Clients of one agency, or users of one site builder, can carry the same IDs.
 - **Scans are visible.** VeilTrace sends ordinary HTTP, DNS and TLS requests, so your IP address and the `VeilTrace` user agent appear in the target's logs.
 - It does not bypass bot protection and does not execute JavaScript.

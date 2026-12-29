@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 0.4.1
+
+Gerçek sitelerde yapılan ilk ölçümün düzeltmeleri.
+
+- Sertifika sağlayıcısı token'ları (GlobalSign ve benzeri) artık destekleyici iz. CDN'ler aynı token'ı farklı müşterilerine koyabiliyor.
+- Bir sitenin DMARC veya `security.txt` adresi taranan diğer sitedeyse bağ kuruluyor.
+- Wayback istekleri sırayla gidiyor. Arşiv reddetmeyi sürdürürse kalan siteler beklemeden, uyarıyla atlanıyor.
+- Yaygın servis listeleri genişledi (YouTube, AMP, Help Scout, Tipalti ve diğerleri).
+- Sahibi bilinen 82 siteyle ölçüm eklendi: `npm run benchmark`.
+
 ## 0.4.0
 
 ### Güvenlik
