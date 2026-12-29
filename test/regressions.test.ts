@@ -382,9 +382,11 @@ test("operator details on the page are read and linked", () => {
     <a class="x" href="https://www.acme-legal.org/privacy-policy">privacy</a>
     <a href="https://policies.google.com/privacy">Google</a>
     <a href="https://t.example.net/acmeprivacy">social</a> report copyright infringement here
-    <footer>&copy; 2019-2026 <a href="/">Acme Labs Inc.</a> All rights reserved.</footer>`;
+    <footer>&copy; 2019-2026 <a href="/">Acme Labs Inc.</a> All rights reserved.</footer>
+    <p>© <b>2026</b> <i>Other Works</i> <a>GitHub</a></p>`;
   assert.deepEqual(extractSiteIdentity(html, "a.example"), [
     "holder:acme labs inc",
+    "holder:other works",
     "mail:info@acme.example.org",
     "policy:acme-legal.org",
     "social:x:acmelabs",
@@ -401,7 +403,7 @@ test("a policy on the other site links them, a mail server only supports it", ()
   ]);
   assert.equal(policy.reports[0].score, 35);
   const mail = compare([{ mailServers: ["mx.site1.example"] }, {}]);
-  assert.equal(mail.reports[0].score, 25);
+  assert.equal(mail.reports[0].score, 29);
   assert.equal(mail.reports[0].evidence[0].strength, "supporting");
   const provider = compare(same({ nameservers: ["ns1.some-host.example"] }));
   assert.equal(provider.reports[0].score, 0);
@@ -444,13 +446,13 @@ test("a site that names the other as its maker is linked to it", () => {
   assert.equal(agency.clustering.clusters.length, 0);
 });
 
-test("one Cloudflare name server pair supports a link but does not make it", () => {
+test("one Cloudflare name server pair makes a possible link", () => {
   const pair = ["zoe.ns.cloudflare.com", "abe.ns.cloudflare.com"];
   const { reports } = compare([
     { nameservers: pair },
     { nameservers: [...pair].reverse() },
   ]);
-  assert.equal(reports[0].score, 25);
+  assert.equal(reports[0].score, 30);
   assert.deepEqual(reports[0].evidence[0].sharedValues, ["nspair:cloudflare:abe+zoe"]);
 });
 

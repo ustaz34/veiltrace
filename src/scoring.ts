@@ -45,6 +45,9 @@ export function evidenceStrength(
   if (layer === "dnsVerifications" && CERTIFICATE_TOKEN.test(value)) {
     return "supporting";
   }
+  if (layer === "infraHosts") {
+    return value.startsWith("nspair:") ? "ownership" : "supporting";
+  }
   if (OWNERSHIP_LAYERS.has(layer)) return "ownership";
   if (layer === "redirectTargets") {
     return value.includes("->") ? "ownership" : "supporting";

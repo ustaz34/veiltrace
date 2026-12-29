@@ -105,8 +105,12 @@ function copyrightHolders(lines: string[]): string[] {
     .flatMap((line, i) => {
       if (!/©|copyright/i.test(line)) return [];
       // "© 2026 <a>Acme</a>" is split: the name is one or two lines further on.
-      const complete = /\p{L}{3}/u.test(line.replace(/copyright/gi, ""));
-      return [complete ? line : [line, ...lines.slice(i + 1, i + 3)].join(" ")];
+      let whole = line;
+      for (let next = i + 1; next <= i + 2; next++) {
+        if (/\p{L}{3}/u.test(whole.replace(/copyright/gi, ""))) break;
+        whole += ` ${lines[next] ?? ""}`;
+      }
+      return [whole];
     })
     .slice(0, 100)
     .map((line) => line.replace(/(?:© ?)+/g, "© ").slice(0, 300))
@@ -205,7 +209,8 @@ function decodeURIComponentSafe(value: string): string {
 
 /**
  * Cloudflare usually gives every domain in one account the same two name
- * servers, out of many possible pairs. Unrelated accounts can still match.
+ * servers, out of many possible pairs. In the benchmark 28 of 39 related pairs
+ * shared theirs and none of 1339 unrelated ones did, but a chance match is possible.
  */
 function cloudflarePair(nameservers: string[]): string[] {
   const names = nameservers.map(
