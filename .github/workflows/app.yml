@@ -1,0 +1,40 @@
+name: Windows app
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: ["src/app/**", "scripts/**", ".github/workflows/app.yml"]
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write # attaches the program to the release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:exe
+      - run: ./scripts/check-exe.ps1
+        shell: pwsh
+      - run: (Get-FileHash build/VeilTrace.exe -Algorithm SHA256).Hash.ToLower() + "  VeilTrace.exe" | Tee-Object build/VeilTrace.exe.sha256
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: window
+          path: build/window.png
+      - if: github.event_name == 'release'
+        run: gh release upload $env:TAG build/VeilTrace.exe build/VeilTrace.exe.sha256 --clobber
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}

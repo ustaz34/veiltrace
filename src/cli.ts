@@ -12,6 +12,7 @@ import {
   VERSION,
 } from "./constants.js";
 import { formatTextReport } from "./formatter.js";
+import { runApp } from "./app/run.js";
 import { startMcpStdioServer } from "./mcp/server.js";
 import { generateHtmlReport } from "./reporters/htmlReport.js";
 import { compareCorpus } from "./scoring.js";
@@ -25,9 +26,11 @@ Kullanım:
   veiltrace <domain1> <domain2> [...] [seçenekler]
   veiltrace --file <liste.txt> [seçenekler]
   veiltrace --fixture <dosya.json> [seçenekler]
+  veiltrace --app
   veiltrace --mcp
 
 Seçenekler:
+  --app                 Küçük pencereyi açar
   --file <yol>          Alan adlarını dosyadan okur (satır başına bir tane)
   --html <yol>          Tek dosyalık, çevrimdışı HTML raporu yazar
   --json                Sonucu JSON olarak yazdırır
@@ -75,6 +78,7 @@ export async function runCli(argv: string[]): Promise<number> {
       idf: { type: "boolean" },
       "no-bundles": { type: "boolean" },
       "no-silent": { type: "boolean" },
+      app: { type: "boolean" },
       mcp: { type: "boolean" },
       version: { type: "boolean", short: "v" },
       help: { type: "boolean", short: "h" },
@@ -87,6 +91,10 @@ export async function runCli(argv: string[]): Promise<number> {
   }
   if (flags.version) {
     console.log(VERSION);
+    return 0;
+  }
+  if (flags.app) {
+    await runApp((url) => console.error(`Pencere açılmazsa: ${url}`));
     return 0;
   }
   if (flags.mcp) {

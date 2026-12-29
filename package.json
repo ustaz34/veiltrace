@@ -1,6 +1,6 @@
 {
   "name": "veiltrace",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Finds the public traces that link websites to one operator: DNS tokens, analytics IDs, certificates, JS bundles and more. Zero runtime dependencies, offline HTML report, MCP server.",
   "type": "module",
   "main": "./dist/index.js",
@@ -27,10 +27,11 @@
     "demo": "tsx src/cli.ts --fixture fixtures/scenario-shell-network.json",
     "demo:html": "tsx src/cli.ts --fixture fixtures/scenario-shell-network.json --html veiltrace-report.html",
     "mcp": "tsx src/cli.ts --mcp",
-    "test": "tsx --test test/veiltrace.test.ts test/regressions.test.ts",
+    "test": "tsx --test test/veiltrace.test.ts test/regressions.test.ts test/app.test.ts",
     "prepublishOnly": "npm run typecheck && npm test && npm run build",
     "benchmark": "tsx benchmark/run.ts",
-    "benchmark:history": "tsx benchmark/history.ts"
+    "benchmark:history": "tsx benchmark/history.ts",
+    "build:exe": "node scripts/build-exe.mjs"
   },
   "keywords": [
     "osint",
@@ -49,6 +50,9 @@
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
+    "esbuild": "^0.28.2",
+    "postject": "^1.0.0-alpha.6",
+    "rcedit": "^5.0.2",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
   },
