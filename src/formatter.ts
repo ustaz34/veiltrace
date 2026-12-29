@@ -2,11 +2,17 @@ import { VERSION } from "./constants.js";
 import { STATUS_LABELS, VERDICT_LABELS } from "./labels.js";
 import type { ClusteringResult, DomainDna, PairReport } from "./types.js";
 
+/** 20251229235942 -> 2025-12-29 */
+function formatStamp(stamp: string): string {
+  return stamp.replace(/^(\d{4})(\d\d)(\d\d).*$/, "$1-$2-$3");
+}
+
 function describeProfile(p: DomainDna): string {
   const signals = Object.values(p.signals).reduce((n, list) => n + list.length, 0);
   const details = [`${signals} iz`];
   if (p.bundleScan) details.push(`${p.bundleScan.scannedUrls.length} JS paketi`);
   if (p.status === "redirected") details.push(`-> ${p.fetchedUrl}`);
+  if (p.archivedAt) details.push(`arşiv kopyası ${formatStamp(p.archivedAt)}`);
   if (p.error) details.push(p.error);
   return `${STATUS_LABELS[p.status]} (${details.join(", ")})`;
 }

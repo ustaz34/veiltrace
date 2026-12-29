@@ -40,25 +40,31 @@ Run `veiltrace --help` for all options.
 
 ## Scoring
 
-**Ownership traces** point to one account or operator: verification tokens, analytics and SaaS IDs, DMARC mailboxes, reporting endpoints, storage buckets, staging hosts, `security.txt` entries, certificates. **Supporting traces** can be identical on unrelated sites: favicons, headers, SPF includes, CSP hosts, ordinary API hosts. Supporting traces alone are capped at 29 points and never form a cluster.
+**Ownership traces** point to one account or operator: verification tokens, analytics and SaaS IDs, DMARC mailboxes, reporting endpoints, storage buckets, staging hosts, contact mailboxes, shared policies, social accounts and copyright holders, `security.txt` entries, certificates. **Supporting traces** can be identical on unrelated sites: favicons, headers, SPF includes, CSP hosts, ordinary API hosts. Supporting traces alone are capped at 29 points and never form a cluster.
 
 70 and above is a strong link (`YUKSEK_ESLESME`), 30-69 a possible one (`ORTA_SUPHE`), below that no link (`DUSUK_BAGIMSIZ`), or insufficient data (`YETERSIZ_VERI`) when a page could not be read. The full weight table is in the [Turkish README](README.md#puanlama).
 
 ## Accuracy
 
-On 29 December 2026, 82 sites with publicly known owners were scanned. A link means 30 points or more.
+On 29 December 2026, 162 sites with publicly known owners were scanned. A link means 30 points or more.
 
 | Set | Pairs | Right | Wrong | Missed | Precision | Recall |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Tuning (47 sites, rules were adjusted after seeing these) | 1081 | 45 | 2 | 5 | 0.96 | 0.90 |
-| Holdout (35 sites, not scanned before the rules were set) | 595 | 17 | 0 | 7 | 1.00 | 0.71 |
-| Between the two sets | 1645 | 0 | 0 | 0 | | |
+| Large organisations (82 sites) | 3321 | 65 | 2 | 9 | 0.97 | 0.88 |
+| Small companies, foundations and open-source projects (42 sites) | 861 | 25 | 0 | 7 | 1.00 | 0.78 |
+| **Holdout: 38 sites first scanned after the rules were frozen** | 703 | 15 | 0 | 7 | 1.00 | 0.68 |
+| Between sets | 8156 | 0 | 0 | 0 | | |
 
-Both wrong links come from an old DMARC mailbox left on sites that were sold to different companies that year. These sites belong to large, known organisations; results for small sites, or for operators who hide their traces on purpose, may differ. Repeat it with `npm run benchmark`.
+The rules were adjusted on the first two sets, so expect the holdout row on new sites: links that are found are reliable, but about a third are missed. **No link does not mean different owners.** Both wrong links come from records left on sites that were sold to different companies that year.
+
+**If the operator cleans up:** removing the single strongest trace type from each correct link leaves 56 of 65 links for large organisations, but only 5 of 25 for small ones and 7 of 15 in the holdout. VeilTrace will not find someone who separates accounts and pages on purpose. This is a simulation; it was not measured on operators who actually hide.
+
+Repeat it with `npm run benchmark`.
 
 ## Limits
 
 - **A score is not a probability.** The weights were set by hand; the measurement above only tests the 30-point threshold.
+- **Page details can be faked.** A site can print someone else's copyright name or social account.
 - **A trace can point to a former owner.** Records often stay behind after a site is sold.
 - **A shared trace does not always mean a shared owner.** Clients of one agency, or users of one site builder, can carry the same IDs.
 - **Scans are visible.** VeilTrace sends ordinary HTTP, DNS and TLS requests, so your IP address and the `VeilTrace` user agent appear in the target's logs.

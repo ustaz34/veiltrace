@@ -82,58 +82,6 @@ export interface WaybackResult {
   warning?: string;
 }
 
-interface Snapshot {
-  timestamp: string;
-  original: string;
-}
-
-class ArchiveError extends Error {}
-
-async function readArchive(
-  url: string,
-  options: SafeFetchOptions
-): Promise<string> {
-  const res = await archiveFetch(url, options);
-  if (!res.ok) throw new ArchiveError(`HTTP ${res.status}`);
-  return res.text().trim();
-}
-
-/**
- * Asks the availability API first: it is meant for single lookups. It misses
- * some captures, so the heavier CDX index is asked only when it finds none.
- */
-async function findSnapshot(
-  domain: string,
-  options: SafeFetchOptions
-): Promise<Snapshot | undefined> {
-  const from = new Date();
-  from.setFullYear(from.getFullYear() - 1);
-  const stamp = from.toISOString().slice(0, 10).replace(/-/g, "");
-
-  const answer = JSON.parse(
-    (await readArchive(
-      `https://archive.org/wayback/available?url=${encodeURIComponent(domain)}&timestamp=${stamp}`,
-      options
-    )) || "{}"
-  ) as {
-    archived_snapshots?: { closest?: { timestamp?: string; status?: string } };
-  };
-  const closest = answer.archived_snapshots?.closest;
-  if (closest?.timestamp && closest.status === "200") {
-    return { timestamp: closest.timestamp, original: `https://${domain}/` };
-  }
-
-  const rows = JSON.parse(
-    (await readArchive(
-      `https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(domain)}` +
-        `&from=${stamp}&output=json&fl=timestamp,original&filter=statuscode:200&limit=1`,
-      options
-    )) || "[]"
-  ) as string[][];
-  const [timestamp, original] = rows[1] ?? [];
-  return timestamp && original ? { timestamp, original } : undefined;
-}
-
 /**
  * Reads the archived copy from about a year ago and returns the traces that
  * the live site no longer carries.
@@ -152,17 +100,24 @@ export async function fetchWaybackDeletedTraces(
     maxBytes: DEFAULT_MAX_HTML_BYTES,
   };
   try {
-    const found = await findSnapshot(domain, options);
-    if (!found) return { traces: [], warning: "Wayback: arşiv kopyası bulunamadı" };
-
-    const html = await readArchive(
-      `https://web.archive.org/web/${found.timestamp}id_/${found.original}`,
+    // A date without an exact copy redirects to the nearest one, so a single
+    // request is enough and the rate-limited search index is never needed.
+    const yearAgo = new Date();
+    yearAgo.setFullYear(yearAgo.getFullYear() - 1);
+    const stamp = yearAgo.toISOString().slice(0, 10).replace(/-/g, "");
+    const res = await archiveFetch(
+      `https://web.archive.org/web/${stamp}id_/https://${domain}/`,
       options
     );
+    if (res.status === 404) {
+      return { traces: [], warning: "Wayback: arşiv kopyası bulunamadı" };
+    }
+    if (!res.ok) return { traces: [], warning: `Wayback: HTTP ${res.status}` };
+
     return {
-      snapshot: found.timestamp,
+      snapshot: res.url.match(/\/web\/(\d{14})/)?.[1],
       traces: extractDeletedHistoricalTraces(
-        html,
+        res.text(),
         currentTelemetryIds,
         currentGhostConstants,
         domain

@@ -53,7 +53,7 @@ veiltrace site1.com site2.com --json > sonuc.json
 | `--file <yol>` | Alan adlarını dosyadan okur, satır başına bir tane |
 | `--html <yol>` | Tek dosyalık, çevrimdışı rapor yazar |
 | `--json` | Sonucu JSON olarak yazdırır |
-| `--history` | Son 12 ayın en eski Wayback kopyasındaki silinmiş izleri arar |
+| `--history` | Bir yıl önceki Wayback kopyasında olup bugün olmayan izleri arar |
 | `--idf` | Listede yaygın olan destekleyici izlerin puanını düşürür |
 | `--threshold <0-100>` | Kümeleme eşiği, varsayılan 30 |
 | `--concurrency <N>` | Aynı anda taranan alan adı, varsayılan 6 |
@@ -70,6 +70,7 @@ veiltrace site1.com site2.com --json > sonuc.json
 | Taranan başka bir siteye yönlendirme | 45 | Sahiplik |
 | Analitik ve SaaS kimliği (GTM, GA4, PostHog, Sentry, Clarity, Stripe ve benzeri) | 45 | Sahiplik |
 | DMARC rapor adresi | 40 | Sahiplik |
+| Sayfadaki işletici bilgisi: iletişim adresi, diğer sitedeki gizlilik politikası, sosyal hesap, telif sahibi | 35 | Sahiplik; tek kelimelik telif adı destekleyici |
 | HTTP raporlama ucu | 40 | Sahiplik |
 | Silinmiş iz (`--history`) | 40 | İzin türüne göre |
 | JS paketinde depolama kovası, staging veya iç adres | 35 | Sahiplik |
@@ -77,6 +78,7 @@ veiltrace site1.com site2.com --json > sonuc.json
 | `security.txt` kaydı | 35 | Sahiplik |
 | Ortak TLS sertifikası | 30 | Sahiplik |
 | CSP'de izin verilen adres | 25 | Destekleyici |
+| Diğer sitenin ad veya posta sunucusunu kullanma | 25 | Destekleyici |
 | Favicon özeti | 20 | Destekleyici |
 | SPF include kaydı | 15 | Destekleyici |
 | Özel HTTP başlığı | 10 | Destekleyici |
@@ -85,28 +87,42 @@ Aynı türden her ek ortak değer 5 puan ekler, en fazla 15. Toplam 100'de durur
 
 ## Ne kadar isabetli?
 
-29 Aralık 2026'da, sahibi kamuca bilinen 82 site tarandı. "Bağ" eşiği 30 puan.
+29 Aralık 2026'da, sahibi kamuca bilinen 162 site tarandı. "Bağ" eşiği 30 puan.
 
 | Küme | Çift | Doğru bağ | Yanlış bağ | Kaçan bağ | Kesinlik | Duyarlılık |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Ayar (47 site, kurallar bunlara bakılarak düzeltildi) | 1081 | 45 | 2 | 5 | 0,96 | 0,90 |
-| Sınama (35 site, kurallar değişmeden önce hiç taranmadı) | 595 | 17 | 0 | 7 | 1,00 | 0,71 |
-| İki kümenin siteleri arasında | 1645 | 0 | 0 | 0 | | |
+| Büyük kurumlar (82 site) | 3321 | 65 | 2 | 9 | 0,97 | 0,88 |
+| Küçük şirketler, vakıflar ve açık kaynak projeleri (42 site) | 861 | 25 | 0 | 7 | 1,00 | 0,78 |
+| **Sınama: kurallar dondurulduktan sonra ilk kez taranan 38 site** | 703 | 15 | 0 | 7 | 1,00 | 0,68 |
+| Farklı kümelerin siteleri arasında | 8156 | 0 | 0 | 0 | | |
 
-- Yanlış iki bağ, aynı yıl farklı şirketlere satılan sitelerde kalan eski ortak DMARC adresinden geliyor.
-- Kaçan bağların çoğunda ortak iz gerçekten yok. Örneğin python.org ve pypi.org ayrı hesaplar kullanıyor.
-- Siteler büyük ve bilinen kurumlara ait. Küçük siteler ve izini bilerek saklayanlar için sonuç farklı olabilir.
+Kurallar ilk iki kümeye bakılarak düzeltildi. Yeni bir sitede beklenecek sonucu en iyi sınama satırı gösterir: kurulan bağlar güvenilir, ama bağların yaklaşık üçte biri kaçabilir. **Bağ bulunmaması, siteler ayrı ellerde demek değildir.**
+
+Yanlış iki bağ, aynı yıl farklı şirketlere satılan sitelerde kalan ortak kayıtlardan geliyor.
+
+### İşletici izini temizlerse
+
+Doğru bulunan bağların en güçlü iz türü tek tek silindiğinde ayakta kalan bağ sayısı:
+
+| Küme | Hepsi yerinde | En güçlü 1 iz silinince | 2 iz silinince | 3 iz silinince |
+| --- | ---: | ---: | ---: | ---: |
+| Büyük | 65 | 56 | 32 | 14 |
+| Küçük | 25 | 5 | 1 | 0 |
+| Sınama | 15 | 7 | 3 | 0 |
+
+Küçük siteler çoğu zaman tek bir ize dayanıyor. Hesaplarını ve sayfasını bilerek ayıran birini VeilTrace bulamaz. Bu tablo bir benzetimdir; gerçekten saklanan işleticilerle ölçüm yapılmadı.
 
 Site listesi `benchmark/groups.json` içinde. Ölçümü `npm run benchmark` ile tekrarlayabilirsiniz.
 
 ## Sınırlar
 
 - **Puan olasılık değildir.** Ağırlıklar elle belirlendi; yukarıdaki ölçüm yalnızca 30 puan eşiğini sınar.
+- **Sayfadaki bilgi taklit edilebilir.** Bir site başkasının telif adını veya sosyal hesabını yazabilir.
 - **İz, eski sahibi gösterebilir.** Satılan bir sitede önceki sahibin kayıtları uzun süre kalabilir.
 - **Ortak iz her zaman ortak sahip demek değildir.** Aynı ajansın müşterileri ve aynı site kurma platformunu kullananlar da aynı kimlikleri taşıyabilir.
 - **Tarama görünmez değildir.** VeilTrace hedef sitelere normal HTTP, DNS ve TLS istekleri gönderir. IP adresiniz ve `VeilTrace` kullanıcı aracısı karşı tarafın kayıtlarına düşer.
 - Bot korumasını aşmaz. Engellenen siteden yalnızca DNS, sertifika ve varsa `security.txt` izleri gelir.
-- Wayback Machine çok istek gönderen adresleri reddeder. Bu durumda `--history` raporda uyarı verir ve kalan siteleri atlar.
+- Wayback Machine yavaştır ve veri merkezi adreslerini çoğu zaman reddeder; `--history` ev veya ofis bağlantısında daha iyi çalışır. Reddedilirse raporda uyarı çıkar ve kalan siteler atlanır.
 - JavaScript çalıştırmaz; sonradan yüklenen kodu görmez.
 
 Marka koruma, dolandırıcılık araştırması ve güvenlik çalışmaları için yapıldı. Sonucu başka kaynakla doğrulamadan kimseyi suçlamak veya özel kişileri takip etmek için kullanmayın.

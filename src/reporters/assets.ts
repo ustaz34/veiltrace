@@ -234,7 +234,8 @@ function renderPairs() {
 function renderCoverage() {
   const body = el("tbody", {}, ...profiles.map((p) => {
     const count = Object.values(p.signals).reduce((n, v) => n + v.length, 0);
-    const notes = [p.status === "redirected" ? p.fetchedUrl : "", p.error || "", ...p.warnings].filter(Boolean);
+    const notes = [p.status === "redirected" ? p.fetchedUrl : "", p.error || "",
+      p.archivedAt ? "Arşiv kopyası: " + p.archivedAt.slice(0, 4) + "-" + p.archivedAt.slice(4, 6) + "-" + p.archivedAt.slice(6, 8) : "", ...p.warnings].filter(Boolean);
     return el("tr", {},
       el("td", { textContent: p.domain }),
       el("td", { className: p.status === "ok" ? "" : "unread", textContent: labels.status[p.status] }),

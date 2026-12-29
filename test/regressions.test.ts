@@ -359,21 +359,20 @@ test("a refusing archive is asked once, then skipped", async (t) => {
   assert.match(results[2].warning ?? "", /atlandı/);
 });
 
-test("history reads the closest copy and reports what is gone", async (t) => {
+test("history follows the archive to the nearest copy and reports what is gone", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 3_600_000 });
+  const copy = "https://web.archive.org/web/20260101000000id_/https://www.a.invalid/";
   const seen = mockFetch((url) =>
-    url.includes("/wayback/available")
-      ? Response.json({
-          archived_snapshots: { closest: { timestamp: "20260101000000", status: "200" } },
-        })
-      : new Response("GTM-OLD1234 GTM-NEW1234")
+    url === copy
+      ? new Response("GTM-OLD1234 GTM-NEW1234")
+      : new Response(null, { status: 302, headers: { location: copy } })
   );
   const result = await fetchWaybackDeletedTraces("a.invalid", ["gtm:GTM-NEW1234"], []);
   assert.deepEqual(result, {
     snapshot: "20260101000000",
     traces: ["wayback:gtm:GTM-OLD1234"],
   });
-  assert.match(seen[1], /\/web\/20260101000000id_\/https:\/\/a\.invalid\/$/);
+  assert.match(seen[0], /\/web\/\d{8}id_\/https:\/\/a\.invalid\/$/);
 });
 
 test("operator details on the page are read and linked", () => {
