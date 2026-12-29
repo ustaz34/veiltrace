@@ -58,6 +58,21 @@ for (const set of [...Object.keys(groups), "across sets"]) {
 }
 console.log("\nclusters:\n" + buildClusters(profiles, all).clusters.map((c) => `  ${c.domains.join(", ")}`).join("\n"));
 
+// How often do unrelated Cloudflare accounts get the same name server pair?
+const cloudflare = all.filter((r) =>
+  r.pair.every((d) =>
+    profiles.find((p) => p.domain === d)?.signals.infraHosts.some((v) => v.startsWith("nspair:"))
+  )
+);
+const samePair = (r: PairReport) =>
+  r.evidence.some((e) => e.sharedValues.some((v) => v.startsWith("nspair:")));
+for (const [name, list] of [
+  ["same owner", cloudflare.filter(sameOwner)],
+  ["unrelated", cloudflare.filter((r) => !sameOwner(r))],
+] as const) {
+  console.log(`cloudflare pairs, ${name}: ${list.filter(samePair).length} of ${list.length} share name servers`);
+}
+
 // How much an operator must clean up before the link disappears: remove the
 // strongest shared layer from every related pair, again and again.
 const byDomain = new Map(profiles.map((p) => [p.domain, p]));
