@@ -17,6 +17,7 @@ import {
   generateHtmlReport,
   handleMcpRequest,
   isPrivateAddress,
+  isScriptRendered,
   isValidDomain,
   mapLimit,
   normalizeDomain,
@@ -407,14 +408,66 @@ test("a policy on the other site links them, a mail server only supports it", ()
 });
 
 test("an unreachable archive is given up after two sites", async (t) => {
-  t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 7_200_000 });
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.now() + 7_200_000 });
   const seen = mockFetch(() => {
     throw new TypeError("fetch failed");
   });
-  const results = [];
-  for (const d of ["a.invalid", "b.invalid", "c.invalid"]) {
-    results.push(await fetchWaybackDeletedTraces(d, [], []));
+  const pending = Promise.all(
+    ["a.invalid", "b.invalid", "c.invalid"].map((d) => fetchWaybackDeletedTraces(d, [], []))
+  );
+  let settled = false;
+  void pending.then(() => (settled = true));
+  while (!settled) {
+    await new Promise((done) => setImmediate(done));
+    t.mock.timers.tick(1_000);
   }
-  assert.equal(seen.length, 2);
+  const results = await pending;
+  assert.equal(seen.length, 6);
   assert.match(results[2].warning ?? "", /atlandı/);
+});
+
+test("a site that names the other as its maker is linked to it", () => {
+  const { reports } = compare([
+    { domain: "game.example", html: '<p id="credit">Made by Acmeworks</p>' },
+    { domain: "acmeworks.example" },
+  ]);
+  assert.equal(reports[0].score, 35);
+  assert.deepEqual(reports[0].evidence[0].sharedValues, [
+    "credit:acmeworks -> acmeworks.example",
+  ]);
+  const turkish = compare([
+    { domain: "game.example", html: "<p>Acmeworks tarafından yapıldı</p>" },
+    { domain: "acmeworks.example" },
+  ]);
+  assert.equal(turkish.reports[0].score, 35);
+  const agency = compare(same({ html: "<p>Made by Some Agency</p>" }));
+  assert.equal(agency.clustering.clusters.length, 0);
+});
+
+test("one Cloudflare name server pair supports a link but does not make it", () => {
+  const pair = ["zoe.ns.cloudflare.com", "abe.ns.cloudflare.com"];
+  const { reports } = compare([
+    { nameservers: pair },
+    { nameservers: [...pair].reverse() },
+  ]);
+  assert.equal(reports[0].score, 25);
+  assert.deepEqual(reports[0].evidence[0].sharedValues, ["nspair:cloudflare:abe+zoe"]);
+});
+
+test("an archived copy from years ago is not taken for this owner", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 30 * 86_400_000 });
+  const copy = "https://web.archive.org/web/20190101000000id_/http://a.invalid/";
+  mockFetch((url) =>
+    url === copy
+      ? new Response("GTM-OLD1234")
+      : new Response(null, { status: 302, headers: { location: copy } })
+  );
+  const result = await fetchWaybackDeletedTraces("a.invalid", [], []);
+  assert.deepEqual(result.traces, []);
+  assert.match(result.warning ?? "", /2019/);
+});
+
+test("a page filled in by scripts is recognised", () => {
+  assert.equal(isScriptRendered('<head><title>A title</title></head><div id="app"></div><script src="/m.js"></script>'), true);
+  assert.equal(isScriptRendered(`<p>${"word ".repeat(40)}</p><script></script>`), false);
 });

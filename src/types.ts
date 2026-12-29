@@ -47,6 +47,8 @@ export interface DomainDna {
   warnings: string[];
   /** Capture time of the archived copy that was compared (YYYYMMDDhhmmss). */
   archivedAt?: string;
+  /** The served page is almost empty and filled by scripts, which are not run. */
+  scriptRendered?: boolean;
   signals: DomainSignals;
   bundleScan?: BundleScanSummary;
 }

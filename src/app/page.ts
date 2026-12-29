@@ -146,9 +146,12 @@ function renderResult(r) {
   }));
 
   const notes = [];
-  if (r.pairCount > r.pairs.length) notes.push((r.pairCount - r.pairs.length) + " çift burada gösterilmiyor: ortak izleri yok ya da liste çok uzun.");
+  const silent = r.pairCount - r.sharedCount;
+  if (r.sharedCount > r.pairs.length) notes.push("En yüksek puanlı " + r.pairs.length + " çift gösteriliyor. Kalanı ayrıntılı raporda.");
+  if (silent && r.pairs.length) notes.push(silent + " çiftte hiç ortak iz yok.");
   if (r.unread.length) notes.push("Sayfası okunamayan siteler: " + r.unread.join(", ") + ". Bunlar için sonuç eksik olabilir.");
-  if (r.historyFailed) notes.push("Arşive ulaşılamadı, eski izlere bakılamadı. Daha sonra yeniden deneyin.");
+  if (r.scriptRendered.length) notes.push("İçeriği sonradan yüklenen siteler: " + r.scriptRendered.join(", ") + ". Sayfada yazanlar okunamadı, siteyi açıp altındaki yazıya kendiniz de bakın.");
+  if (r.history.length) notes.push("Eski hallerine bakılamayanlar. " + r.history.join("; ") + ".");
   if (linked) notes.push("Puan olasılık değildir. Ortak iz aynı ajans veya eski bir sahip anlamına da gelebilir.");
   $("notes").replaceChildren(...notes.map((n) => el("p", { className: "soft", textContent: n })));
   show("result");

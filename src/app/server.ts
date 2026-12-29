@@ -101,9 +101,14 @@ export async function startAppServer(options: AppOptions = {}): Promise<AppServe
         type: "result",
         clusters: clustering.clusters.map((c) => c.domains),
         unread: profiles.filter((p) => p.status !== "ok").map((p) => p.domain),
-        historyFailed:
-          input.history === true && profiles.every((p) => p.archivedAt === undefined),
+        scriptRendered: profiles.filter((p) => p.scriptRendered).map((p) => p.domain),
+        history: profiles.flatMap((p) =>
+          p.warnings
+            .filter((w) => w.startsWith("Wayback: "))
+            .map((w) => `${p.domain}: ${w.slice(9)}`)
+        ),
         pairCount: pairs.length,
+        sharedCount: pairs.filter((p) => p.evidence.length > 0).length,
         pairs: pairs
           .filter((p) => p.evidence.length > 0)
           .slice(0, 50)

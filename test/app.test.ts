@@ -65,10 +65,13 @@ test("the program ends after its window is closed", async () => {
   const app = await startAppServer({ analyze: fakeAnalyze, graceMs: 30, onIdle: () => idle++ });
   try {
     const window = new AbortController();
-    await fetch(`${app.url}alive`, { signal: window.signal });
+    // Reading keeps the connection from being garbage-collected.
+    const res = await fetch(`${app.url}alive`, { signal: window.signal });
+    const reading = res.text().catch(() => "");
     await new Promise((done) => setTimeout(done, 80));
     assert.equal(idle, 0);
     window.abort();
+    await reading;
     await new Promise((done) => setTimeout(done, 150));
     assert.equal(idle, 1);
   } finally {

@@ -1,8 +1,18 @@
 import { lookup } from "node:dns/promises";
-import { BlockList, isIP } from "node:net";
+import {
+  BlockList,
+  getDefaultAutoSelectFamilyAttemptTimeout,
+  isIP,
+  setDefaultAutoSelectFamilyAttemptTimeout,
+} from "node:net";
 import { isValidDomain } from "./utils.js";
 
 const MAX_REDIRECTS = 5;
+
+// Node gives each address of a host 250 ms, which distant servers can exceed.
+setDefaultAutoSelectFamilyAttemptTimeout(
+  Math.max(getDefaultAutoSelectFamilyAttemptTimeout(), 2_500)
+);
 
 const PRIVATE = new BlockList();
 for (const [address, prefix] of [

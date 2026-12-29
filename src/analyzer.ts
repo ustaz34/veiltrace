@@ -17,6 +17,7 @@ import {
 import {
   collectInfraHosts,
   extractSiteIdentity,
+  isScriptRendered,
   parseInfraHosts,
 } from "./extractors/identity.js";
 import {
@@ -173,6 +174,11 @@ export async function analyzeDomain(
   ]);
   const bundleGhostConstants = bundles?.ghostConstants ?? [];
 
+  const scriptRendered = readable && isScriptRendered(html);
+  if (scriptRendered) {
+    warnings.push("Sayfa içeriği JavaScript ile yükleniyor, metni okunamadı");
+  }
+
   let waybackDeletedTraces: string[] = [];
   let archivedAt: string | undefined;
   if (options?.includeHistory) {
@@ -200,6 +206,7 @@ export async function analyzeDomain(
     fetchedUrl: page.fetchedUrl,
     error: page.error,
     warnings,
+    scriptRendered,
     archivedAt,
     signals: {
       ...dnsSignals,

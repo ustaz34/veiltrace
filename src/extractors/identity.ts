@@ -34,14 +34,43 @@ function metaContents(html: string): Map<string, string[]> {
   return found;
 }
 
-/** The name after "© 2026", which is usually the legal owner. */
-function copyrightHolders(html: string): string[] {
-  const text = decodeEntities(
+/** Page text with one line per element, without scripts and styles. */
+function visibleText(html: string): string {
+  return decodeEntities(
     html
-      .replace(/<(script|style|template)\b[\s\S]*?<\/\1\s*>/gi, " ")
+      .replace(/<(script|style|template|noscript|svg)\b[\s\S]*?<\/\1\s*>/gi, " ")
       .replace(/<!--[\s\S]*?-->/g, "")
+      .replace(/<head\b[\s\S]*?<\/head\s*>/gi, "")
       .replace(/<[^>]*>/g, "\n")
   );
+}
+
+/** True when the server sends an almost empty page that scripts fill in later. */
+export function isScriptRendered(html: string): boolean {
+  return (
+    /<script\b/i.test(html) && visibleText(html).replace(/\s+/g, " ").trim().length < 80
+  );
+}
+
+/**
+ * Who the page says is behind it: "Made by X", "a product of X". Phrases that
+ * usually name a hired agency ("designed by", "developed by") are left out.
+ */
+function credits(text: string): string[] {
+  const patterns = [
+    /\b(?:made|created|operated|owned|published|run)\s+by\s+([^\n|•·©]{2,60})/gi,
+    /\b(?:product|project|service|brand|part)\s+(?:of|by)\s+([^\n|•·©]{2,60})/gi,
+    /(?:^|\n)\s*(?:bir\s+)?([^\n|•·©]{2,60}?)\s+(?:tarafından\s+(?:yapıldı|yapılmıştır|hazırlandı|işletilmektedir)|(?:projesidir|ürünüdür|markasıdır|kuruluşudur))/gi,
+  ];
+  return patterns
+    .flatMap((pattern) => [...text.matchAll(pattern)])
+    .map((m) => m[1].toLocaleLowerCase("en").replace(/[.,!].*$/, "").trim())
+    .filter((name) => /\p{L}{3}/u.test(name) && name.split(/\s+/).length <= 5)
+    .map((name) => `credit:${name}`);
+}
+
+/** The name after "© 2026", which is usually the legal owner. */
+function copyrightHolders(text: string): string[] {
   const holders: string[] = [];
   const pattern =
     /(?:©|\bcopyright\b(?=[\s©]*(?:\(c\))?\s*(?:©|(?:19|20)\d\d)))[\s©]*(?:\(c\))?\s*(?:(?:19|20)\d\d(?:\s*[-–—]\s*(?:(?:19|20)\d\d|present|now))?)?[\s,.:]*([^\n|•·©]{3,80})/gi;
@@ -68,7 +97,8 @@ function copyrightHolders(html: string): string[] {
  * on another domain, social accounts and the copyright holder.
  */
 export function extractSiteIdentity(html: string, selfDomain: string): string[] {
-  const found = copyrightHolders(html);
+  const text = visibleText(html);
+  const found = [...copyrightHolders(text), ...credits(text)];
 
   for (const [, address] of html.matchAll(
     /href\s*=\s*["']mailto:([^"'?\s]+@[a-z0-9.-]+\.[a-z]{2,})/gi
@@ -123,6 +153,19 @@ function decodeURIComponentSafe(value: string): string {
   }
 }
 
+/**
+ * Cloudflare usually gives every domain in one account the same two name
+ * servers, out of many possible pairs. Unrelated accounts can still match.
+ */
+function cloudflarePair(nameservers: string[]): string[] {
+  const names = nameservers.map(
+    (h) => h.toLowerCase().match(/^([a-z]+)\.ns\.cloudflare\.com\.?$/)?.[1]
+  );
+  return names.length === 2 && names.every(Boolean)
+    ? [`nspair:cloudflare:${names.sort().join("+")}`]
+    : [];
+}
+
 /** Name and mail servers outside the site's own domain and the big providers. */
 export function parseInfraHosts(
   nameservers: string[],
@@ -136,7 +179,11 @@ export function parseInfraHosts(
         (h) => isValidDomain(h) && !isSameOrSubdomain(h, selfDomain) && !isGenericCdn(h)
       )
       .map((h) => `${kind}:${h}`);
-  return uniqueSorted([...keep("ns", nameservers), ...keep("mx", mailServers)]);
+  return uniqueSorted([
+    ...keep("ns", nameservers),
+    ...keep("mx", mailServers),
+    ...cloudflarePair(nameservers),
+  ]);
 }
 
 export async function collectInfraHosts(domain: string): Promise<string[]> {

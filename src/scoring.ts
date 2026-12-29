@@ -14,7 +14,12 @@ import type {
   PairReport,
   ScoreOptions,
 } from "./types.js";
-import { intersect, isSameOrSubdomain, uniqueSorted } from "./utils.js";
+import {
+  intersect,
+  isSameOrSubdomain,
+  registrableDomain,
+  uniqueSorted,
+} from "./utils.js";
 
 const OWNERSHIP_LAYERS = new Set<keyof DomainSignals>([
   "dnsVerifications",
@@ -45,6 +50,9 @@ export function evidenceStrength(
     return value.includes("->") ? "ownership" : "supporting";
   }
   if (layer === "siteIdentity") {
+    if (value.includes("->")) return "ownership";
+    // Two sites can share a maker without sharing an owner.
+    if (value.startsWith("credit:")) return "supporting";
     // One-word names ("acme") are too common to identify an owner.
     return /^holder:\S+$/.test(value) ? "supporting" : "ownership";
   }
@@ -125,6 +133,22 @@ function sharedOrDirect(
   return shared;
 }
 
+const LEGAL_SUFFIX = /[\s,]+(?:inc|llc|ltd|limited|gmbh|corp|co|ag|bv|plc|oy|ab|a\.?ş|şti)\.?$/;
+
+/** "Made by Acme" or "© Acme" on one site, when the other site is acme.com. */
+function namesOther(from: DomainDna, to: DomainDna): string[] {
+  const own = registrableDomain(to.domain);
+  const label = own.split(".")[0].replace(/-/g, "");
+  if (label.length < 5) return [];
+  return from.signals.siteIdentity
+    .filter((v) => /^(?:credit|holder):/.test(v))
+    .filter((v) => {
+      const name = v.slice(v.indexOf(":") + 1).replace(LEGAL_SUFFIX, "");
+      return name === own || name.replace(/[^\p{L}\p{N}]/gu, "") === label;
+    })
+    .map((v) => `${v} -> ${to.domain}`);
+}
+
 /** Shared values, plus a mailbox or policy that one site keeps on the other's domain. */
 function sharedMailboxes(
   a: DomainDna,
@@ -142,6 +166,7 @@ function sharedMailboxes(
     ...intersect(a.signals[layer], b.signals[layer]),
     ...onDomain(a, b),
     ...onDomain(b, a),
+    ...(layer === "siteIdentity" ? [...namesOther(a, b), ...namesOther(b, a)] : []),
   ]);
 }
 
@@ -170,6 +195,9 @@ function sharedValues(
       return uniqueSorted([
         ...hostsUnder(a, b.domain),
         ...hostsUnder(b, a.domain),
+        ...intersect(a.signals.infraHosts, b.signals.infraHosts).filter((v) =>
+          v.startsWith("nspair:")
+        ),
       ]);
     case "tlsSanDomains":
       return sharedOrDirect(a, b, layer, "+");

@@ -41,11 +41,27 @@ export function extractDeletedHistoricalTraces(
 
 const ARCHIVE_GAP_MS = 1_500;
 const ARCHIVE_RETRY_MS = [10_000, 30_000];
+const ARCHIVE_RECONNECT_MS = [3_000, 8_000];
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const ARCHIVE_PAUSE_MS = 10 * 60_000;
 let archiveQueue: Promise<unknown> = Promise.resolve();
 let archivePausedUntil = 0;
 let archiveFailures = 0;
+
+/** The archive drops connections now and then, so a failed one is tried again. */
+async function connect(
+  url: string,
+  options: SafeFetchOptions
+): Promise<SafeResponse> {
+  for (const wait of ARCHIVE_RECONNECT_MS) {
+    try {
+      return await safeFetch(url, options);
+    } catch {
+      await sleep(wait);
+    }
+  }
+  return safeFetch(url, options);
+}
 
 class ArchivePausedError extends Error {}
 
@@ -61,7 +77,7 @@ function archiveFetch(
     if (Date.now() < archivePausedUntil) {
       throw new ArchivePausedError("arşiv yanıt vermiyor, bu site için atlandı");
     }
-    let res = await safeFetch(url, options);
+    let res = await connect(url, options);
     for (const wait of ARCHIVE_RETRY_MS) {
       if (res.status !== 429 && res.status !== 503) break;
       await sleep(wait);
@@ -127,8 +143,17 @@ export async function fetchWaybackDeletedTraces(
     }
     if (!res.ok) return { traces: [], warning: `Wayback: HTTP ${res.status}` };
 
+    // The nearest copy can be many years old and show a previous owner's site.
+    const snapshot = res.url.match(/\/web\/(\d{14})/)?.[1];
+    if (snapshot && Number(snapshot.slice(0, 8)) < Number(stamp) - 10_000) {
+      return {
+        traces: [],
+        warning: `Wayback: yakın tarihli kopya yok, en yakını ${snapshot.slice(0, 4)} yılından`,
+      };
+    }
+
     return {
-      snapshot: res.url.match(/\/web\/(\d{14})/)?.[1],
+      snapshot,
       traces: extractDeletedHistoricalTraces(
         res.text(),
         currentTelemetryIds,
