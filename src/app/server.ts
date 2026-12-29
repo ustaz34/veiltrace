@@ -176,6 +176,8 @@ export async function startAppServer(options: AppOptions = {}): Promise<AppServe
     server.once("error", fail);
     server.listen(0, "127.0.0.1", done);
   });
+  // If no window ever connects, do not stay behind unseen.
+  idleTimer = setTimeout(() => options.onIdle?.(), 120_000);
   const { port } = server.address() as AddressInfo;
   return {
     url: `http://127.0.0.1:${port}/${secret}/`,

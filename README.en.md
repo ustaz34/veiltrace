@@ -4,9 +4,13 @@
 
 <p align="center"><a href="README.md">Türkçe</a></p>
 
+<p align="center">
+  <a href="https://github.com/ustaz34/veiltrace/releases/latest/download/VeilTrace.exe"><b>Download for Windows (VeilTrace.exe)</b></a>
+</p>
+
 CDNs and redacted WHOIS records hide who runs a site. But someone who builds several sites often reuses the same analytics account, DMARC mailbox, certificate or storage bucket. VeilTrace collects those shared traces, scores them and groups the sites.
 
-- No runtime dependencies, API keys or database. Needs Node.js 20 or later.
+- No API keys, account or database. Scans run on your own computer.
 - Every score shows the traces behind it.
 - A page that could not be read is reported as "insufficient data", never as "no link".
 - Also runs as an MCP server for AI tools.
@@ -15,7 +19,15 @@ The command output and the HTML report are in Turkish for now. JSON output uses 
 
 ![VeilTrace report: domains in columns, shared traces in rows](docs/report-light.png)
 
-## Install
+## Windows program
+
+Download [VeilTrace.exe](https://github.com/ustaz34/veiltrace/releases/latest/download/VeilTrace.exe), double-click it, enter one site per line and press **Karşılaştır** (Compare). There is nothing to install. The program is not code-signed, so Windows may warn you: check that you downloaded it from this repository, then choose **More info** and **Run anyway**. It is built from this code by [GitHub Actions](.github/workflows/app.yml), and its SHA-256 is on the release page.
+
+On macOS and Linux, `veiltrace --app` opens the same window after the installation below.
+
+## Command line installation
+
+Needs Node.js 20 or later.
 
 ```bash
 git clone https://github.com/ustaz34/veiltrace.git

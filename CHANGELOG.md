@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## 0.6.0
+
+- Windows programı: `VeilTrace.exe` indirilip çift tıklanarak çalışıyor. Kurulum, Node.js veya komut gerekmiyor.
+- `veiltrace --app` aynı küçük pencereyi macOS ve Linux'ta da açıyor.
+- Program yalnızca bu bilgisayardan erişilebilen gizli bir adres kullanıyor; başka web sayfaları tarama başlatamıyor.
+
 ## 0.5.0
 
 - Yeni iz: sayfadaki işletici bilgisi (iletişim adresi, başka alan adındaki politika, sosyal hesap, telif sahibi). Küçük kurumlarda bulunan bağ oranı %31'den %78'e çıktı.

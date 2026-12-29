@@ -8,9 +8,15 @@
   <a href="README.en.md">English</a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/ustaz34/veiltrace/releases/latest/download/VeilTrace.exe"><b>Windows için indir (VeilTrace.exe)</b></a>
+</p>
+
+<p align="center"><img src="docs/app.png" width="820" alt="VeilTrace penceresi: site listesi, tarama ve sonuç"></p>
+
 CDN'ler ve gizlenen WHOIS kayıtları bir sitenin sahibini saklar. Ama aynı kişi birden çok site kurduğunda çoğu zaman aynı analitik hesabını, aynı DMARC adresini, aynı sertifikayı veya aynı depolama kovasını kullanır. VeilTrace bu ortak izleri toplar, puanlar ve siteleri kümeler.
 
-- Çalışma zamanı bağımlılığı, API anahtarı ve veritabanı yok. Node.js 20 veya üstü yeterli.
+- API anahtarı, hesap ve veritabanı istemez. Tarama kendi bilgisayarınızda yapılır.
 - Her puanın dayandığı iz raporda görünür.
 - Okunamayan sayfa "bağ yok" diye geçmez, "yetersiz veri" olarak ayrılır.
 - Yapay zekâ araçları için MCP sunucusu olarak da çalışır.
@@ -20,7 +26,19 @@ CDN'ler ve gizlenen WHOIS kayıtları bir sitenin sahibini saklar. Ama aynı ki�
   <img src="docs/report-light.png" alt="VeilTrace raporu: sütunlarda alan adları, satırlarda ortak izler">
 </picture>
 
-## Kurulum
+## Windows programı
+
+1. [VeilTrace.exe](https://github.com/ustaz34/veiltrace/releases/latest/download/VeilTrace.exe) dosyasını indirip çift tıklayın. Kurulum gerekmez.
+2. Siteleri her satıra bir tane yazın ve **Karşılaştır**'a basın.
+3. Ortak izleri görmek için bir çifte tıklayın. Raporu kaydedebilirsiniz.
+
+Program dijital olarak imzalı değil. Windows "bilgisayarınızı korudu" derse dosyayı bu depodan indirdiğinizden emin olun, sonra **Ek bilgi** ve **Yine de çalıştır**'ı seçin. Dosya, bu depodaki koddan [GitHub Actions](.github/workflows/app.yml) ile derlenir; SHA-256 özeti sürüm sayfasındadır.
+
+Pencere bilgisayardaki Edge veya Chrome ile açılır. macOS ve Linux'ta aynı pencereyi aşağıdaki kurulumdan sonra `veiltrace --app` açar.
+
+## Komut satırı kurulumu
+
+Node.js 20 veya üstü gerekir.
 
 ```bash
 git clone https://github.com/ustaz34/veiltrace.git
@@ -50,6 +68,7 @@ veiltrace site1.com site2.com --json > sonuc.json
 
 | Seçenek | İşi |
 | --- | --- |
+| `--app` | Küçük pencereyi açar |
 | `--file <yol>` | Alan adlarını dosyadan okur, satır başına bir tane |
 | `--html <yol>` | Tek dosyalık, çevrimdışı rapor yazar |
 | `--json` | Sonucu JSON olarak yazdırır |

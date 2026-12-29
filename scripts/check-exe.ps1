@@ -19,6 +19,9 @@ $shot.Save("$PWD/build/window.png")
 $windows = Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like "*--app=http://127.0.0.1*" }
 if (-not $windows) { throw "No window was opened" }
 Write-Host "window: $(($windows | Select-Object -First 1).Name)"
+$titles = (Get-Process msedge, chrome -ErrorAction SilentlyContinue).MainWindowTitle | Where-Object { $_ }
+Write-Host "title: $titles"
+if (-not ($titles -contains "VeilTrace")) { throw "The page did not load in the window" }
 $consoles = Get-CimInstance Win32_Process | Where-Object { $_.Name -eq "conhost.exe" -and $_.ParentProcessId -eq $app.Id }
 if ($consoles) { throw "A console window was opened" }
 
