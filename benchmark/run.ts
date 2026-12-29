@@ -1,6 +1,7 @@
 /**
  * Scans sites whose owners are publicly known and counts right, wrong and
  * missed links. Needs network access: npm run benchmark [-- --history]
+ * Archive lookups are best effort: web.archive.org limits shared addresses.
  */
 import { readFile, writeFile } from "node:fs/promises";
 import {

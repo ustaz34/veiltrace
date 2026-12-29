@@ -12,6 +12,7 @@ import {
   compareCorpus,
   extractMetaVerifications,
   extractTelemetryIds,
+  fetchWaybackDeletedTraces,
   generateHtmlReport,
   handleMcpRequest,
   isPrivateAddress,
@@ -335,4 +336,24 @@ test("MCP ignores notifications and reports tool failures as results", async () 
     params: { name: "veiltrace_analyze_domain", arguments: { domain: "127.0.0.1" } },
   });
   assert.equal((res?.result as { isError: boolean }).isError, true);
+});
+
+test("a refusing archive is asked once, then skipped", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const seen = mockFetch(() => new Response("", { status: 429 }));
+  const pending = Promise.all(
+    ["a.invalid", "b.invalid", "c.invalid"].map((d) =>
+      fetchWaybackDeletedTraces(d, [], [])
+    )
+  );
+  let settled = false;
+  void pending.then(() => (settled = true));
+  while (!settled) {
+    await new Promise((done) => setImmediate(done));
+    t.mock.timers.tick(1_000);
+  }
+  const results = await pending;
+  assert.equal(seen.length, 3);
+  assert.match(results[0].warning ?? "", /429/);
+  assert.match(results[2].warning ?? "", /atlandı/);
 });

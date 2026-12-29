@@ -42,23 +42,35 @@ export function extractDeletedHistoricalTraces(
 const ARCHIVE_GAP_MS = 1_500;
 const ARCHIVE_RETRY_MS = [10_000, 30_000];
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+const ARCHIVE_PAUSE_MS = 10 * 60_000;
 let archiveQueue: Promise<unknown> = Promise.resolve();
+let archivePausedUntil = 0;
 
-/** The archive answers 429 to parallel clients, so requests go one at a time. */
+/**
+ * The archive answers 429 to parallel clients, so requests go one at a time.
+ * If it keeps refusing, the remaining sites skip it instead of waiting in turn.
+ */
 function archiveFetch(
   url: string,
   options: SafeFetchOptions
 ): Promise<SafeResponse> {
   const request = archiveQueue.then(async () => {
+    if (Date.now() < archivePausedUntil) {
+      throw new Error("istek sınırı aşıldı, bu site için atlandı");
+    }
     let res = await safeFetch(url, options);
     for (const wait of ARCHIVE_RETRY_MS) {
       if (res.status !== 429) break;
       await sleep(wait);
       res = await safeFetch(url, options);
     }
+    if (res.status === 429) archivePausedUntil = Date.now() + ARCHIVE_PAUSE_MS;
     return res;
   });
-  archiveQueue = request.catch(() => {}).then(() => sleep(ARCHIVE_GAP_MS));
+  archiveQueue = request.then(
+    () => sleep(ARCHIVE_GAP_MS),
+    () => {}
+  );
   return request;
 }
 
