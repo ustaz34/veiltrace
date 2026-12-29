@@ -5,6 +5,7 @@ import {
   DEFAULT_USER_AGENT,
   MAX_SAN_ORGANISATIONS,
 } from "../constants.js";
+import { attributeOf, tagsOf } from "../html.js";
 import { assertPublicHost, safeFetch } from "../net.js";
 import {
   isGenericCdn,
@@ -78,10 +79,10 @@ export function parseTlsSan(
 export function resolveFaviconUrl(html: string, baseUrl: string): string {
   try {
     const parsedBase = new URL(baseUrl);
-    for (const [tag] of html.matchAll(/<link\b[^>]{0,2000}>/gi)) {
-      const rel = tag.match(/\brel\s*=\s*["']([^"']+)["']/i)?.[1].toLowerCase();
+    for (const tag of tagsOf(html, "link")) {
+      const rel = attributeOf(tag, "rel")?.toLowerCase();
       if (!rel?.split(/\s+/).includes("icon")) continue;
-      const href = tag.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1];
+      const href = attributeOf(tag, "href");
       if (href && !href.startsWith("data:")) {
         return new URL(href, parsedBase).toString();
       }

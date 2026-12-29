@@ -1,4 +1,5 @@
 import { resolveMx, resolveNs } from "node:dns/promises";
+import { attributeOf, tagsOf } from "../html.js";
 import {
   isGenericCdn,
   isSameOrSubdomain,
@@ -24,9 +25,9 @@ function decodeEntities(text: string): string {
 
 function metaContents(html: string): Map<string, string[]> {
   const found = new Map<string, string[]>();
-  for (const [tag] of html.matchAll(/<meta\b[^>]{0,1000}>/gi)) {
-    const name = tag.match(/\b(?:name|property)\s*=\s*["']([^"']+)["']/i)?.[1];
-    const content = tag.match(/\bcontent\s*=\s*["']([^"']+)["']/i)?.[1];
+  for (const tag of tagsOf(html, "meta")) {
+    const name = attributeOf(tag, "name") ?? attributeOf(tag, "property");
+    const content = attributeOf(tag, "content");
     if (!name || !content) continue;
     const key = name.toLowerCase();
     found.set(key, [...(found.get(key) ?? []), content.trim()]);
@@ -34,21 +35,43 @@ function metaContents(html: string): Map<string, string[]> {
   return found;
 }
 
-/** Page text with one line per element, without scripts and styles. */
-function visibleText(html: string): string {
-  return decodeEntities(
-    html
-      .replace(/<(script|style|template|noscript|svg)\b[\s\S]*?<\/\1\s*>/gi, " ")
-      .replace(/<!--[\s\S]*?-->/g, "")
-      .replace(/<head\b[\s\S]*?<\/head\s*>/gi, "")
-      .replace(/<[^>]*>/g, "\n")
+/** Removes everything between two markers in one pass over the text. */
+function dropBetween(html: string, open: RegExp, close: (m: RegExpExecArray) => string): string {
+  const lower = html.toLowerCase();
+  let out = "";
+  let from = 0;
+  open.lastIndex = 0;
+  for (let m = open.exec(lower); m; m = open.exec(lower)) {
+    out += `${html.slice(from, m.index)}\n`;
+    const end = lower.indexOf(close(m), open.lastIndex);
+    if (end === -1) return out;
+    from = end + close(m).length;
+    open.lastIndex = from;
+  }
+  return out + html.slice(from);
+}
+
+/**
+ * Page text, one trimmed line per element, without scripts and styles. Pages
+ * are untrusted and large, so every step here takes linear time.
+ */
+function textLines(html: string): string[] {
+  const noComments = dropBetween(html, /<!--/g, () => "-->");
+  const noCode = dropBetween(
+    noComments,
+    /<(head|script|style|template|noscript|svg)\b/g,
+    (m) => `</${m[1]}`
   );
+  return decodeEntities(noCode.replace(/<[^<>]*>/g, "\n"))
+    .split("\n")
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
 }
 
 /** True when the server sends an almost empty page that scripts fill in later. */
 export function isScriptRendered(html: string): boolean {
   return (
-    /<script\b/i.test(html) && visibleText(html).replace(/\s+/g, " ").trim().length < 80
+    /<script\b/i.test(html) && textLines(html).join(" ").length < 80
   );
 }
 
@@ -56,21 +79,38 @@ export function isScriptRendered(html: string): boolean {
  * Who the page says is behind it: "Made by X", "a product of X". Phrases that
  * usually name a hired agency ("designed by", "developed by") are left out.
  */
-function credits(text: string): string[] {
+function credits(lines: string[]): string[] {
   const patterns = [
-    /\b(?:made|created|operated|owned|published|run)\s+by\s+([^\n|•·©]{2,60})/gi,
-    /\b(?:product|project|service|brand|part)\s+(?:of|by)\s+([^\n|•·©]{2,60})/gi,
-    /(?:^|\n)\s*(?:bir\s+)?([^\n|•·©]{2,60}?)\s+(?:tarafından\s+(?:yapıldı|yapılmıştır|hazırlandı|işletilmektedir)|(?:projesidir|ürünüdür|markasıdır|kuruluşudur))/gi,
+    /\b(?:made|created|operated|owned|published|run) by (.{2,60})/i,
+    /\b(?:product|project|service|brand|part) (?:of|by) (.{2,60})/i,
+    /^(?:bir )?(.{2,60}?) (?:tarafından (?:yapıldı|yapılmıştır|hazırlandı|işletilmektedir)|projesidir|ürünüdür|markasıdır|kuruluşudur)/i,
   ];
+  // Credits are short; "made by" inside an article sentence is not one.
+  const short = lines.filter((line) => line.length <= 120);
   return patterns
-    .flatMap((pattern) => [...text.matchAll(pattern)])
-    .map((m) => m[1].toLocaleLowerCase("en").replace(/[.,!].*$/, "").trim())
-    .filter((name) => /\p{L}{3}/u.test(name) && name.split(/\s+/).length <= 5)
+    .flatMap((pattern) => short.map((line, i) => {
+      const next = short[i + 1] ?? "";
+      // "Made by <a>Acme</a>" is split over two lines.
+      return (/ by$/i.test(line) ? `${line} ${next}` : line).match(pattern)?.[1];
+    }))
+    .filter((name): name is string => name !== undefined)
+    .map((name) => name.toLocaleLowerCase("en").replace(/[.,!|•·©].*$/, "").trim())
+    .filter((name) => /\p{L}{3}/u.test(name) && name.split(" ").length <= 5)
     .map((name) => `credit:${name}`);
 }
 
 /** The name after "© 2026", which is usually the legal owner. */
-function copyrightHolders(text: string): string[] {
+function copyrightHolders(lines: string[]): string[] {
+  const text = lines
+    .flatMap((line, i) => {
+      if (!/©|copyright/i.test(line)) return [];
+      // "© 2026 <a>Acme</a>" is split: the name is one or two lines further on.
+      const complete = /\p{L}{3}/u.test(line.replace(/copyright/gi, ""));
+      return [complete ? line : [line, ...lines.slice(i + 1, i + 3)].join(" ")];
+    })
+    .slice(0, 100)
+    .map((line) => line.replace(/(?:© ?)+/g, "© ").slice(0, 300))
+    .join("\n");
   const holders: string[] = [];
   const pattern =
     /(?:©|\bcopyright\b(?=[\s©]*(?:\(c\))?\s*(?:©|(?:19|20)\d\d)))[\s©]*(?:\(c\))?\s*(?:(?:19|20)\d\d(?:\s*[-–—]\s*(?:(?:19|20)\d\d|present|now))?)?[\s,.:]*([^\n|•·©]{3,80})/gi;
@@ -97,17 +137,27 @@ function copyrightHolders(text: string): string[] {
  * on another domain, social accounts and the copyright holder.
  */
 export function extractSiteIdentity(html: string, selfDomain: string): string[] {
-  const text = visibleText(html);
-  const found = [...copyrightHolders(text), ...credits(text)];
+  const lines = textLines(html);
+  const found = [...copyrightHolders(lines), ...credits(lines)];
 
-  for (const [, address] of html.matchAll(
-    /href\s*=\s*["']mailto:([^"'?\s]+@[a-z0-9.-]+\.[a-z]{2,})/gi
-  )) {
+  const hrefs = tagsOf(html, "a")
+    .map((tag) => attributeOf(tag, "href"))
+    .filter((href): href is string => href !== undefined);
+
+  for (const href of hrefs) {
+    const address = href.match(/^mailto:([^?\s]{1,100})/i)?.[1];
+    if (!address) continue;
     const mail = decodeURIComponentSafe(address).toLowerCase();
-    if (!/@(?:example|domain|email|yourdomain)\./.test(mail)) found.push(`mail:${mail}`);
+    if (
+      /^[^@\s]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(mail) &&
+      !/@(?:example|domain|email|yourdomain)\./.test(mail)
+    ) {
+      found.push(`mail:${mail}`);
+    }
   }
 
-  for (const [, href] of html.matchAll(/<a\b[^>]*?\bhref\s*=\s*["'](https?:\/\/[^"']+)["']/gi)) {
+  for (const href of hrefs) {
+    if (!/^https?:\/\//i.test(href)) continue;
     let url: URL;
     try {
       url = new URL(href);

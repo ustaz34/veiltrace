@@ -1,3 +1,4 @@
+import { attributeOf, tagsOf } from "../html.js";
 import {
   GENERIC_REPORTING_SUFFIXES,
   NOISE_HEADERS,
@@ -44,9 +45,9 @@ const VERIFICATION_METAS = new Set([
 /** Reads webmaster verification tokens from <meta> tags, whatever the attribute order. */
 export function extractMetaVerifications(html: string): string[] {
   const found: string[] = [];
-  for (const [tag] of html.matchAll(/<meta\b[^>]{0,1000}>/gi)) {
-    const name = tag.match(/\bname\s*=\s*["']([^"']+)["']/i)?.[1].toLowerCase();
-    const content = tag.match(/\bcontent\s*=\s*["']([^"']+)["']/i)?.[1].trim();
+  for (const tag of tagsOf(html, "meta")) {
+    const name = attributeOf(tag, "name")?.toLowerCase();
+    const content = attributeOf(tag, "content");
     if (name && content && VERIFICATION_METAS.has(name)) {
       found.push(`meta:${name}=${content}`);
     }

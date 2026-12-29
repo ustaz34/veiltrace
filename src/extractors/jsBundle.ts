@@ -6,6 +6,7 @@ import {
 } from "../constants.js";
 import type { BundleScanSummary } from "../types.js";
 import { isGenericCdn, isSameOrSubdomain, uniqueSorted } from "../utils.js";
+import { attributeOf, tagsOf } from "../html.js";
 import { safeFetch } from "../net.js";
 import { extractTelemetryIds } from "./http.js";
 
@@ -38,18 +39,15 @@ export function discoverSameOriginBundles(
 
   const rawPaths: string[] = [];
 
-  for (const m of html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)) {
-    rawPaths.push(m[1]);
+  for (const tag of tagsOf(html, "script")) {
+    const src = attributeOf(tag, "src");
+    if (src) rawPaths.push(src);
   }
-  for (const m of html.matchAll(
-    /<link\b[^>]*rel=["']modulepreload["'][^>]*href=["']([^"']+)["'][^>]*>/gi
-  )) {
-    rawPaths.push(m[1]);
-  }
-  for (const m of html.matchAll(
-    /<link\b[^>]*href=["']([^"']+)["'][^>]*rel=["']modulepreload["'][^>]*>/gi
-  )) {
-    rawPaths.push(m[1]);
+  for (const tag of tagsOf(html, "link")) {
+    const href = attributeOf(tag, "href");
+    if (href && attributeOf(tag, "rel")?.toLowerCase() === "modulepreload") {
+      rawPaths.push(href);
+    }
   }
 
   const candidates = new Map<string, number>();

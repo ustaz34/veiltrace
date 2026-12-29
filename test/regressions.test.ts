@@ -471,3 +471,26 @@ test("a page filled in by scripts is recognised", () => {
   assert.equal(isScriptRendered('<head><title>A title</title></head><div id="app"></div><script src="/m.js"></script>'), true);
   assert.equal(isScriptRendered(`<p>${"word ".repeat(40)}</p><script></script>`), false);
 });
+
+test("huge or hostile pages are read in reasonable time", () => {
+  const size = 1_000_000;
+  const pages = [
+    "\n".repeat(size),
+    "<div>\n  ".repeat(size / 8),
+    "<!--".repeat(size / 4),
+    "<script ".repeat(size / 8),
+    "<".repeat(size),
+    "© ".repeat(size / 2),
+    "made by ".repeat(size / 8),
+    '<a href="mailto:'.repeat(size / 16),
+    "<a ".repeat(size / 3),
+    "<meta ".repeat(size / 6),
+  ];
+  for (const page of pages) {
+    const started = performance.now();
+    extractSiteIdentity(page, "a.example");
+    extractMetaVerifications(page);
+    const ms = Math.round(performance.now() - started);
+    assert.ok(ms < 3_000, `${JSON.stringify(page.slice(0, 16))} took ${ms} ms`);
+  }
+});
