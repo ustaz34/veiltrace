@@ -1,4 +1,5 @@
 import {
+  CERTIFICATE_TOKEN,
   HIGH_SCORE,
   DEFAULT_CLUSTER_THRESHOLD,
   SIGNAL_RULES,
@@ -36,6 +37,9 @@ export function evidenceStrength(
   layer: keyof DomainSignals,
   value: string
 ): EvidenceStrength {
+  if (layer === "dnsVerifications" && CERTIFICATE_TOKEN.test(value)) {
+    return "supporting";
+  }
   if (OWNERSHIP_LAYERS.has(layer)) return "ownership";
   if (layer === "redirectTargets") {
     return value.includes("->") ? "ownership" : "supporting";
@@ -117,6 +121,24 @@ function sharedOrDirect(
   return shared;
 }
 
+/** Shared mailboxes, plus a mailbox that one site keeps on the other's domain. */
+function sharedMailboxes(
+  a: DomainDna,
+  b: DomainDna,
+  layer: "dmarcTargets" | "securityTxtSignals"
+): string[] {
+  const onDomain = (from: DomainDna, to: DomainDna) =>
+    from.signals[layer].filter((v) => {
+      const host = v.match(/mailto:[^@\s]+@([a-z0-9.-]+)$/)?.[1];
+      return host !== undefined && isSameOrSubdomain(host, to.domain);
+    });
+  return uniqueSorted([
+    ...intersect(a.signals[layer], b.signals[layer]),
+    ...onDomain(a, b),
+    ...onDomain(b, a),
+  ]);
+}
+
 function sharedValues(
   a: DomainDna,
   b: DomainDna,
@@ -125,6 +147,9 @@ function sharedValues(
   switch (layer) {
     case "waybackDeletedTraces":
       return sharedHistory(a, b);
+    case "dmarcTargets":
+    case "securityTxtSignals":
+      return sharedMailboxes(a, b, layer);
     case "tlsSanDomains":
       return sharedOrDirect(a, b, layer, "+");
     case "redirectTargets":

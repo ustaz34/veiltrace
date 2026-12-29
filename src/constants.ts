@@ -1,6 +1,6 @@
 import type { DomainSignals } from "./types.js";
 
-export const VERSION = "0.4.0";
+export const VERSION = "0.4.1";
 
 export const DEFAULT_USER_AGENT =
   `VeilTrace/${VERSION} (+https://github.com/ustaz34/veiltrace)`;
@@ -77,6 +77,9 @@ export const GENERIC_CDN_SUFFIXES: readonly string[] = [
   "example.com",
   "localhost",
   // Maps, search, media
+  "ytimg.com", "youtube-nocookie.com", "googlevideo.com", "ggpht.com",
+  "googleusercontent.com", "googlesyndication.com", "googleadservices.com",
+  "googletagservices.com", "ampproject.org", "ampproject.net",
   "mapbox.com", "openstreetmap.org", "algolia.net", "algolianet.com",
   "algolia.com", "cloudinary.com", "imgix.net", "unsplash.com", "gravatar.com",
   "giphy.com", "spotify.com", "soundcloud.com", "twitch.tv", "wistia.com",
@@ -105,7 +108,7 @@ export const GENERIC_CDN_SUFFIXES: readonly string[] = [
   "redditstatic.com", "snapchat.com", "sc-static.net", "whatsapp.com",
   "telegram.org", "discord.com", "slack.com", "calendly.com", "typeform.com",
   "trustpilot.com", "cookiebot.com", "cookielaw.org", "onetrust.com",
-  "usercentrics.eu", "iubenda.com",
+  "usercentrics.eu", "iubenda.com", "ethyca.com", "vali.email",
   // Site builders and hosts
   "shopify.com", "shopifycdn.com", "shopifysvc.com", "wix.com", "wixstatic.com",
   "parastorage.com", "squarespace.com", "squarespace-cdn.com", "webflow.com",
@@ -151,6 +154,20 @@ export const GENERIC_SPF_INCLUDES = new Set<string>([
   "_spf.google.com.",
   "shops.shopify.com",
   "spf.mailersend.net",
+  "helpscoutemail.com",
+  "spf.tipalti.com",
+  "spf.fundraiseup.com",
+  "stspg-customer.com",
+  "cust-spf.exacttarget.com",
+  "aspmx.pardot.com",
+  "et._spf.pardot.com",
+  "mktomail.com",
+  "_spf.createsend.com",
+  "spf.constantcontact.com",
+  "_spf.psm.knowbe4.com",
+  "_spf.atlassian.net",
+  "_spf.qualtrics.com",
+  "spf.workday.com",
 ]);
 
 /** Mailboxes run by DMARC vendors or registrars and shared by all of their customers. */
@@ -167,6 +184,13 @@ export const GENERIC_DMARC_MAILBOXES = new Set<string>([
   "d@ruf.agari.com",
   "reports@dmarc.cyber.dhs.gov",
 ]);
+
+/**
+ * Tokens issued for a certificate. A CDN places its own on every customer's
+ * domain, so two unrelated sites can carry the same one.
+ */
+export const CERTIFICATE_TOKEN =
+  /^(?:_?globalsign|digicert|sectigo|comodo|entrust|godaddy|ssl|swisssign|certum)[a-z-]*-verification=/;
 
 /** Report collectors that a platform adds for every site it serves. */
 export const GENERIC_REPORTING_SUFFIXES: readonly string[] = [
@@ -228,6 +252,8 @@ export const NOISE_HEADERS = new Set<string>([
   "via",
   "access-control-allow-origin",
   "x-powered-by",
+  "x-clacks-overhead",
+  "x-client-ip",
   "x-generator",
   "x-robots-tag",
   "x-pingback",

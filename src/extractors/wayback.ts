@@ -3,7 +3,12 @@ import {
   DEFAULT_TIMEOUT_MS,
   DEFAULT_USER_AGENT,
 } from "../constants.js";
-import { describeError, safeFetch } from "../net.js";
+import {
+  describeError,
+  safeFetch,
+  type SafeFetchOptions,
+  type SafeResponse,
+} from "../net.js";
 import { uniqueSorted } from "../utils.js";
 import { extractTelemetryIds } from "./http.js";
 import { extractBundleGhostConstants } from "./jsBundle.js";
@@ -34,6 +39,29 @@ export function extractDeletedHistoricalTraces(
   return uniqueSorted(deleted);
 }
 
+const ARCHIVE_GAP_MS = 1_500;
+const ARCHIVE_RETRY_MS = [10_000, 30_000];
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+let archiveQueue: Promise<unknown> = Promise.resolve();
+
+/** The archive answers 429 to parallel clients, so requests go one at a time. */
+function archiveFetch(
+  url: string,
+  options: SafeFetchOptions
+): Promise<SafeResponse> {
+  const request = archiveQueue.then(async () => {
+    let res = await safeFetch(url, options);
+    for (const wait of ARCHIVE_RETRY_MS) {
+      if (res.status !== 429) break;
+      await sleep(wait);
+      res = await safeFetch(url, options);
+    }
+    return res;
+  });
+  archiveQueue = request.catch(() => {}).then(() => sleep(ARCHIVE_GAP_MS));
+  return request;
+}
+
 export interface WaybackResult {
   traces: string[];
   /** Set when the archive could not be read, as opposed to holding nothing. */
@@ -51,13 +79,14 @@ export async function fetchWaybackDeletedTraces(
   timeoutMs = DEFAULT_TIMEOUT_MS,
   userAgent = DEFAULT_USER_AGENT
 ): Promise<WaybackResult> {
-  const options = { timeoutMs, userAgent, maxBytes: DEFAULT_MAX_HTML_BYTES };
+  // The archive is slower than the sites it stores.
+  const options = { timeoutMs: Math.max(timeoutMs, 30_000), userAgent, maxBytes: DEFAULT_MAX_HTML_BYTES };
   try {
     const from = new Date();
     from.setFullYear(from.getFullYear() - 1);
     const fromStamp = from.toISOString().slice(0, 10).replace(/-/g, "");
 
-    const index = await safeFetch(
+    const index = await archiveFetch(
       `https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(domain)}` +
         `&from=${fromStamp}&output=json&fl=timestamp,original&filter=statuscode:200&limit=1`,
       options
@@ -71,7 +100,7 @@ export async function fetchWaybackDeletedTraces(
     const [timestamp, originalUrl] = rows[1] ?? [];
     if (!timestamp || !originalUrl) return { traces: [] };
 
-    const snapshot = await safeFetch(
+    const snapshot = await archiveFetch(
       `https://web.archive.org/web/${timestamp}id_/${originalUrl}`,
       options
     );

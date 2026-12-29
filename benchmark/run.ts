@@ -13,10 +13,18 @@ import {
 
 const groups = JSON.parse(
   await readFile(new URL("groups.json", import.meta.url), "utf8")
-) as Record<string, string[]>;
-const owner = new Map(
-  Object.entries(groups).flatMap(([name, list]) => list.map((d) => [d, name] as const))
-);
+) as Record<string, Record<string, string[]>>;
+// The rules were adjusted after looking at "tuning"; only "holdout" is a fair test.
+const owner = new Map<string, string>();
+const setOf = new Map<string, string>();
+for (const [set, owners] of Object.entries(groups)) {
+  for (const [name, domains] of Object.entries(owners)) {
+    for (const domain of domains) {
+      owner.set(domain, name);
+      setOf.set(domain, set);
+    }
+  }
+}
 
 const profiles = await analyzeDomains([...owner.keys()], {
   includeHistory: process.argv.includes("--history"),
@@ -28,24 +36,26 @@ const describe = (r: PairReport) =>
   `  ${String(r.score).padStart(3)} ${r.pair.join(" <-> ")} | ` +
   r.evidence.map((e) => `${e.key}=${e.sharedValues.slice(0, 4).join(",").slice(0, 160)}`).join(" | ");
 
-for (const useIdf of [false, true]) {
-  const reports = compareCorpus(profiles, { useIdf });
+const all = compareCorpus(profiles);
+for (const set of [...Object.keys(groups), "across sets"]) {
+  const reports = all.filter((r) => {
+    const [x, y] = r.pair.map((d) => setOf.get(d));
+    return x === y ? x === set : set === "across sets";
+  });
   const linked = reports.filter((r) => r.score >= DEFAULT_CLUSTER_THRESHOLD);
-  const right = linked.filter(sameOwner);
   const wrong = linked.filter((r) => !sameOwner(r));
-  const related = reports.filter(sameOwner);
-  const missed = related.filter((r) => r.score < DEFAULT_CLUSTER_THRESHOLD);
+  const right = linked.length - wrong.length;
+  const missed = reports.filter((r) => sameOwner(r) && !linked.includes(r));
+  const ratio = (n: number, of: number) => (of ? (n / of).toFixed(2) : "-");
 
-  console.log(`\n=== IDF ${useIdf ? "on" : "off"}`);
-  console.log(`right ${right.length}, wrong ${wrong.length}, missed ${missed.length}`);
-  console.log(`precision ${(right.length / (linked.length || 1)).toFixed(2)}, recall ${(right.length / related.length).toFixed(2)}`);
-  if (useIdf) continue;
+  console.log(`\n=== ${set}: ${reports.length} pairs`);
+  console.log(`right ${right}, wrong ${wrong.length}, missed ${missed.length}`);
+  console.log(`precision ${ratio(right, linked.length)}, recall ${ratio(right, right + missed.length)}`);
   console.log("wrong:\n" + wrong.map(describe).join("\n"));
-  console.log("right:\n" + right.map(describe).join("\n"));
   console.log("missed:\n" + missed.map((r) => `${describe(r)} [${r.pair.map((d) => status.get(d)).join(", ")}]`).join("\n"));
-  console.log("unrelated pairs with supporting traces:\n" + reports.filter((r) => !sameOwner(r) && r.evidence.length > 0 && r.score < DEFAULT_CLUSTER_THRESHOLD).slice(0, 40).map(describe).join("\n"));
-  console.log("clusters:\n" + buildClusters(profiles, reports).clusters.map((c) => `  ${c.domains.join(", ")}`).join("\n"));
 }
+console.log("\nclusters:\n" + buildClusters(profiles, all).clusters.map((c) => `  ${c.domains.join(", ")}`).join("\n"));
+console.log("\nhistory links:\n" + all.filter((r) => r.evidence.some((e) => e.key === "waybackDeletedTraces")).map(describe).join("\n"));
 
 console.log("\n=== sites");
 for (const p of profiles) {

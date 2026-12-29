@@ -99,6 +99,14 @@ test("a shared hosting certificate is ignored", () => {
   assert.deepEqual(parseTlsSan(names.join(", "), "customer0.com"), []);
 });
 
+test("a certificate token placed by a CDN does not link its customers", () => {
+  const { reports, clustering } = compare(
+    same({ rootTxt: ["globalsign-domain-verification=SAME"] })
+  );
+  assert.equal(reports[0].score, 29);
+  assert.equal(clustering.clusters.length, 0);
+});
+
 test("documentation placeholders and ambiguous keys are not account IDs", () => {
   assert.deepEqual(extractTelemetryIds("GTM-XXXXXXX G-XXXXXXXXXX"), []);
   assert.deepEqual(extractTelemetryIds('{projectId:"my-sanity-app"}'), []);
@@ -123,6 +131,14 @@ test("one certificate that names both sites links them", () => {
   assert.deepEqual(reports[0].evidence[0].sharedValues, [
     "site0.example + site1.example",
   ]);
+});
+
+test("a mailbox kept on the other site's domain links them", () => {
+  const { reports } = compare([
+    { dmarcTxt: ["v=DMARC1; rua=mailto:dmarc@site1.example"] },
+    {},
+  ]);
+  assert.equal(reports[0].score, 40);
 });
 
 test("IDF keeps account IDs that the whole list shares", () => {

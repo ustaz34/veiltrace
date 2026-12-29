@@ -50,7 +50,8 @@ export function parseDnsTxtRecords(
     if (trimmed.toLowerCase().startsWith("v=spf1")) {
       for (const inc of trimmed.matchAll(/include:([^\s]+)/gi)) {
         const target = inc[1].toLowerCase();
-        if (!GENERIC_SPF_INCLUDES.has(target)) {
+        // Macros such as %{i} only appear in vendor-hosted records.
+        if (!GENERIC_SPF_INCLUDES.has(target) && !target.includes("%{")) {
           spfIncludes.push(target);
         }
       }

@@ -71,6 +71,7 @@ export function isGenericCdn(host: string): boolean {
   if (!clean || clean === "localhost" || /^\d+\.\d+\.\d+\.\d+$/.test(clean)) {
     return true;
   }
+  if (/(?:^|\.)google\.(?:com?\.)?[a-z]{2}$/.test(clean)) return true;
   return GENERIC_CDN_SUFFIXES.some(
     (suffix) => clean === suffix || clean.endsWith(`.${suffix}`)
   );
