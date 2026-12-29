@@ -1,0 +1,6 @@
+# Örnek toplu tarama listesi (--file=fixtures/domains.sample.txt)
+# Yorum satırları ve boş satırlar otomatik yok sayılır.
+novapay-tr.example
+hizlicuzdan.example
+eskicuzdan-tr.example
+bagimsiz-magaza.example

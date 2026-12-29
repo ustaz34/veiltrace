@@ -1,0 +1,60 @@
+{
+  "name": "veiltrace",
+  "version": "0.4.0",
+  "description": "Finds the public traces that link websites to one operator: DNS tokens, analytics IDs, certificates, JS bundles and more. Zero runtime dependencies, offline HTML report, MCP server.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "veiltrace": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "fixtures",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc",
+    "typecheck": "tsc --noEmit",
+    "dev": "tsx src/cli.ts",
+    "demo": "tsx src/cli.ts --fixture fixtures/scenario-shell-network.json",
+    "demo:html": "tsx src/cli.ts --fixture fixtures/scenario-shell-network.json --html veiltrace-report.html",
+    "mcp": "tsx src/cli.ts --mcp",
+    "test": "tsx --test test/veiltrace.test.ts test/regressions.test.ts",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "keywords": [
+    "osint",
+    "attribution",
+    "threat-intelligence",
+    "brand-protection",
+    "csp",
+    "dmarc",
+    "wayback",
+    "mcp"
+  ],
+  "author": "VeilTrace Contributors",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ustaz34/veiltrace.git"
+  },
+  "homepage": "https://github.com/ustaz34/veiltrace#readme",
+  "bugs": "https://github.com/ustaz34/veiltrace/issues"
+}

@@ -1,0 +1,205 @@
+import {
+  HIGH_SCORE,
+  DEFAULT_CLUSTER_THRESHOLD,
+  SIGNAL_RULES,
+  SUPPORTING_ONLY_CAP,
+} from "./constants.js";
+import type {
+  AttributionMatch,
+  AttributionVerdict,
+  DomainDna,
+  DomainSignals,
+  EvidenceStrength,
+  PairReport,
+  ScoreOptions,
+} from "./types.js";
+import { intersect, isSameOrSubdomain, uniqueSorted } from "./utils.js";
+
+const OWNERSHIP_LAYERS = new Set<keyof DomainSignals>([
+  "dnsVerifications",
+  "telemetryIds",
+  "dmarcTargets",
+  "reportingEndpoints",
+  "securityTxtSignals",
+  "tlsSanDomains",
+]);
+
+const NON_PUBLIC_LABELS =
+  /^(?:staging|stage|stg|dev|development|test|uat|qa|preprod|internal|intranet|ops|admin|backoffice)$/;
+
+/**
+ * Tells values that identify one operator (an account ID, a storage bucket, a
+ * staging host) from values that thousands of unrelated sites may share (a
+ * favicon, a header, a public API that is missing from the generic list).
+ */
+export function evidenceStrength(
+  layer: keyof DomainSignals,
+  value: string
+): EvidenceStrength {
+  if (OWNERSHIP_LAYERS.has(layer)) return "ownership";
+  if (layer === "redirectTargets") {
+    return value.includes("->") ? "ownership" : "supporting";
+  }
+  if (layer !== "bundleGhostConstants" && layer !== "waybackDeletedTraces") {
+    return "supporting";
+  }
+
+  const [kind, rest = ""] = value.replace(/^wayback:/, "").split(/:(.*)/s);
+  if (kind === "sourcemap_host") return "supporting";
+  if (kind !== "api_host") return "ownership";
+  const labels = rest.split(".").slice(0, -1).join("-").split("-");
+  return labels.some((label) => NON_PUBLIC_LABELS.test(label))
+    ? "ownership"
+    : "supporting";
+}
+
+/** Down-weights supporting values that are common in the scanned list. */
+export function buildIdfTable(profiles: DomainDna[]): Map<string, number> {
+  const n = profiles.length;
+  const df = new Map<string, number>();
+
+  for (const profile of profiles) {
+    for (const rule of SIGNAL_RULES) {
+      for (const val of new Set(profile.signals[rule.key])) {
+        const token = `${rule.key}::${val}`;
+        df.set(token, (df.get(token) ?? 0) + 1);
+      }
+    }
+  }
+
+  const idf = new Map<string, number>();
+  for (const [token, freq] of df) {
+    const raw =
+      n <= 2 ? 1 : Math.log((n + 1) / (freq + 1)) / Math.log((n + 1) / 3);
+    idf.set(token, Number(Math.max(0.25, Math.min(1, raw)).toFixed(3)));
+  }
+  return idf;
+}
+
+export function classifyVerdict(score: number): AttributionVerdict {
+  if (score >= HIGH_SCORE) return "YUKSEK_ESLESME";
+  if (score >= DEFAULT_CLUSTER_THRESHOLD) return "ORTA_SUPHE";
+  return "DUSUK_BAGIMSIZ";
+}
+
+/** A trace one site deleted counts when the other still carries it, or deleted it too. */
+function sharedHistory(a: DomainDna, b: DomainDna): string[] {
+  const strip = (v: string) => v.replace(/^wayback:/, "");
+  const live = (p: DomainDna) => [
+    ...p.signals.telemetryIds,
+    ...p.signals.bundleGhostConstants,
+  ];
+  const deletedA = a.signals.waybackDeletedTraces.map(strip);
+  const deletedB = b.signals.waybackDeletedTraces.map(strip);
+  return uniqueSorted([
+    ...intersect(deletedA, [...deletedB, ...live(b)]),
+    ...intersect(deletedB, live(a)),
+  ]).map((v) => `wayback:${v}`);
+}
+
+function hostsOf(profile: DomainDna, layer: keyof DomainSignals): string[] {
+  return profile.signals[layer].map((v) => v.slice(v.indexOf(":") + 1));
+}
+
+/** Values both sites list, plus the case where one site names the other directly. */
+function sharedOrDirect(
+  a: DomainDna,
+  b: DomainDna,
+  layer: "tlsSanDomains" | "redirectTargets",
+  arrow: string
+): string[] {
+  const direct = (from: DomainDna, to: DomainDna) =>
+    hostsOf(from, layer).some((host) => isSameOrSubdomain(host, to.domain));
+
+  const shared = intersect(a.signals[layer], b.signals[layer]);
+  if (direct(a, b)) shared.push(`${a.domain} ${arrow} ${b.domain}`);
+  else if (direct(b, a)) shared.push(`${b.domain} ${arrow} ${a.domain}`);
+  return shared;
+}
+
+function sharedValues(
+  a: DomainDna,
+  b: DomainDna,
+  layer: keyof DomainSignals
+): string[] {
+  switch (layer) {
+    case "waybackDeletedTraces":
+      return sharedHistory(a, b);
+    case "tlsSanDomains":
+      return sharedOrDirect(a, b, layer, "+");
+    case "redirectTargets":
+      return sharedOrDirect(a, b, layer, "->");
+    default:
+      return intersect(a.signals[layer], b.signals[layer]);
+  }
+}
+
+export function comparePair(
+  a: DomainDna,
+  b: DomainDna,
+  idfTable?: Map<string, number>
+): PairReport {
+  const evidence: AttributionMatch[] = [];
+  let rawScore = 0;
+
+  for (const rule of SIGNAL_RULES) {
+    const shared = sharedValues(a, b, rule.key);
+    if (shared.length === 0) continue;
+
+    const strength: EvidenceStrength = shared.some(
+      (v) => evidenceStrength(rule.key, v) === "ownership"
+    )
+      ? "ownership"
+      : "supporting";
+
+    // An account ID shared by the whole list is the finding, not noise, so
+    // only supporting values are damped.
+    const multiplier =
+      idfTable && strength === "supporting"
+        ? Math.max(...shared.map((v) => idfTable.get(`${rule.key}::${v}`) ?? 1))
+        : 1;
+
+    const bonus = Math.min((shared.length - 1) * 5, 15);
+    const effectiveWeight = Math.round((rule.weight + bonus) * multiplier);
+    rawScore += effectiveWeight;
+
+    evidence.push({
+      key: rule.key,
+      category: rule.label,
+      weight: rule.weight,
+      effectiveWeight,
+      strength,
+      sharedValues: shared,
+    });
+  }
+
+  const hasOwnership = evidence.some((e) => e.strength === "ownership");
+  const capped = !hasOwnership && rawScore > SUPPORTING_ONLY_CAP;
+  const score = capped ? SUPPORTING_ONLY_CAP : Math.min(rawScore, 100);
+
+  let verdict = classifyVerdict(score);
+  if (verdict === "DUSUK_BAGIMSIZ" && (a.status !== "ok" || b.status !== "ok")) {
+    verdict = "YETERSIZ_VERI";
+  }
+
+  return { pair: [a.domain, b.domain], score, verdict, capped, evidence };
+}
+
+export function compareCorpus(
+  profiles: DomainDna[],
+  options?: ScoreOptions
+): PairReport[] {
+  const idfTable =
+    options?.useIdf && profiles.length >= 3
+      ? buildIdfTable(profiles)
+      : undefined;
+
+  const reports: PairReport[] = [];
+  for (let i = 0; i < profiles.length; i++) {
+    for (let j = i + 1; j < profiles.length; j++) {
+      reports.push(comparePair(profiles[i], profiles[j], idfTable));
+    }
+  }
+
+  return reports.sort((x, y) => y.score - x.score);
+}

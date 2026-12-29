@@ -1,0 +1,28 @@
+# Değişiklikler
+
+## 0.4.0
+
+### Güvenlik
+- Taranan siteden gelen metin artık raporda kod olarak çalışamıyor. Rapor ayrıca katı bir Content-Security-Policy taşıyor.
+- İstekler ve yönlendirmeler özel ağ adreslerine gidemiyor; yanıt boyutu sınırlı.
+- Terminal kontrol karakterleri izlerden temizleniyor.
+
+### Düzeltmeler
+- npm ile kurulan `veiltrace` komutu Linux ve macOS'ta çalışıyor.
+- Bot koruması ve hata sayfaları site içeriği sayılmıyor. Yeni sonuç: `YETERSIZ_VERI`.
+- Bir sitede silinmiş, diğerinde canlı olan iz eşleşiyor.
+- İki siteyi birden listeleyen sertifika eşleşiyor.
+- IDF, sahiplik izlerinin puanını düşürmüyor.
+- Standart Clarity kodu, `<meta>` doğrulama token'ları ve `v=verifydomain MS=` kaydı okunuyor.
+- Başka siteye yönlenen alan adı, hedefin izlerini üstlenmiyor.
+
+### Değişenler
+- Destekleyici izler tek başına küme oluşturamıyor.
+- Yaygın API, DMARC, SPF ve HTTP başlıkları listesi genişledi.
+- Toplu tarama aynı anda en fazla 6 alan adı işliyor (`--concurrency`).
+- HTML raporu baştan tasarlandı.
+- Bilinmeyen seçenek artık hata veriyor.
+
+### Kütüphaneyi kullananlar için
+- `DomainDna` alanına `status` ve `warnings`, `PairReport` alanına `capped`, `ClusteringResult` alanına `inconclusiveDomains` eklendi.
+- `fetchWaybackDeletedTraces` artık `{ traces, warning }` döndürüyor.

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 120" role="img" aria-label="VeilTrace">
+  <style>
+    .warp{stroke:#a3a7d9;stroke-width:3}.weft{stroke:#3a3dbd;stroke-width:7}.knot{fill:#3a3dbd}.name{fill:#1d1a3a;font:600 58px Seravek,"Gill Sans Nova",Ubuntu,Calibri,"Segoe UI",sans-serif;letter-spacing:-1.5px}
+    @media (prefers-color-scheme:dark){.warp{stroke:#625f9c}.weft{stroke:#9c9fff}.knot{fill:#9c9fff}.name{fill:#eceafb}}
+  </style>
+  <path class="warp" d="M20 12v96M50 12v96M80 12v96M110 12v96"/>
+  <path class="weft" d="M20 38h60M50 82h60"/>
+  <g class="knot"><circle cx="20" cy="38" r="11"/><circle cx="80" cy="38" r="11"/><circle cx="50" cy="82" r="11"/><circle cx="110" cy="82" r="11"/></g>
+  <text class="name" x="150" y="80">VeilTrace</text>
+</svg>
