@@ -405,3 +405,16 @@ test("a policy on the other site links them, a mail server only supports it", ()
   const provider = compare(same({ nameservers: ["ns1.some-host.example"] }));
   assert.equal(provider.reports[0].score, 0);
 });
+
+test("an unreachable archive is given up after two sites", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 7_200_000 });
+  const seen = mockFetch(() => {
+    throw new TypeError("fetch failed");
+  });
+  const results = [];
+  for (const d of ["a.invalid", "b.invalid", "c.invalid"]) {
+    results.push(await fetchWaybackDeletedTraces(d, [], []));
+  }
+  assert.equal(seen.length, 2);
+  assert.match(results[2].warning ?? "", /atlandı/);
+});

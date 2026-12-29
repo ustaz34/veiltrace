@@ -45,6 +45,9 @@ const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const ARCHIVE_PAUSE_MS = 10 * 60_000;
 let archiveQueue: Promise<unknown> = Promise.resolve();
 let archivePausedUntil = 0;
+let archiveFailures = 0;
+
+class ArchivePausedError extends Error {}
 
 /**
  * The archive answers 429 to parallel clients, so requests go one at a time.
@@ -56,7 +59,7 @@ function archiveFetch(
 ): Promise<SafeResponse> {
   const request = archiveQueue.then(async () => {
     if (Date.now() < archivePausedUntil) {
-      throw new Error("istek sınırı aşıldı, bu site için atlandı");
+      throw new ArchivePausedError("arşiv yanıt vermiyor, bu site için atlandı");
     }
     let res = await safeFetch(url, options);
     for (const wait of ARCHIVE_RETRY_MS) {
@@ -68,8 +71,18 @@ function archiveFetch(
     return res;
   });
   archiveQueue = request.then(
-    () => sleep(ARCHIVE_GAP_MS),
-    () => {}
+    () => {
+      archiveFailures = 0;
+      return sleep(ARCHIVE_GAP_MS);
+    },
+    (err: unknown) => {
+      if (err instanceof ArchivePausedError) return;
+      // Two dropped connections in a row mean this address is shut out.
+      if (++archiveFailures === 2) {
+        archivePausedUntil = Date.now() + ARCHIVE_PAUSE_MS;
+        archiveFailures = 0;
+      }
+    }
   );
   return request;
 }

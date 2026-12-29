@@ -5,6 +5,7 @@
 - Yeni iz: sayfadaki işletici bilgisi (iletişim adresi, başka alan adındaki politika, sosyal hesap, telif sahibi). Küçük kurumlarda bulunan bağ oranı %31'den %78'e çıktı.
 - Yeni destekleyici iz: diğer sitenin ad veya posta sunucusunu kullanma.
 - `--history` site başına tek istek gönderiyor, bir yıl öncesine en yakın kopyayı okuyor ve kopyanın tarihini raporda gösteriyor.
+- Arşiv bağlantıyı reddeder veya hiç yanıt vermezse kalan siteler beklemeden, uyarıyla atlanıyor.
 - Canlı sayfası okunamayan sitede arşiv izlerinin "silinmiş" sayılamayacağı uyarısı eklendi.
 - Ölçüm 162 siteye genişledi; kurallar dondurulduktan sonra taranan ayrı bir sınama kümesi ve iz temizleme benzetimi eklendi.
 - `DomainSignals` alanına `siteIdentity` ve `infraHosts`, `DomainDna` alanına `archivedAt` eklendi.
