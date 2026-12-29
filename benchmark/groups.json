@@ -9,7 +9,6 @@
     "JetBrains": ["jetbrains.com", "kotlinlang.org"],
     "BBC": ["bbc.com", "bbc.co.uk"],
     "Condé Nast": ["wired.com", "vogue.com", "newyorker.com", "gq.com"],
-    "Vox Media": ["theverge.com", "vox.com", "eater.com"],
     "Demirören": ["hurriyet.com.tr", "milliyet.com.tr", "posta.com.tr"],
     "Turkuvaz": ["sabah.com.tr", "takvim.com.tr", "ahaber.com.tr"],
     "Trendyol": ["trendyol.com"],
@@ -17,12 +16,13 @@
     "Shopify": ["shopify.com"],
     "Vercel": ["vercel.com", "nextjs.org"],
     "Debian": ["debian.org"],
-    "Internet Archive": ["archive.org"]
+    "Internet Archive": ["archive.org"],
+    "Penske Media": ["variety.com", "rollingstone.com", "billboard.com", "theverge.com", "eater.com"],
+    "Lupa Systems": ["vox.com"]
   },
   "holdout": {
     "Ziff Davis": ["pcmag.com", "mashable.com", "ign.com"],
     "Future": ["techradar.com", "tomshardware.com", "pcgamer.com"],
-    "Penske Media": ["variety.com", "rollingstone.com", "billboard.com"],
     "People Inc.": ["investopedia.com", "allrecipes.com", "people.com"],
     "Apache": ["apache.org", "openoffice.org"],
     "Linux Foundation": ["linuxfoundation.org", "cncf.io", "kubernetes.io"],
