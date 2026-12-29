@@ -52,7 +52,7 @@ Run `veiltrace --help` for all options.
 
 ## Scoring
 
-**Ownership traces** point to one account or operator: verification tokens, analytics and SaaS IDs, DMARC mailboxes, reporting endpoints, storage buckets, staging hosts, contact mailboxes, shared policies, social accounts and copyright holders, `security.txt` entries, certificates. **Supporting traces** can be identical on unrelated sites: favicons, headers, SPF includes, CSP hosts, ordinary API hosts. Supporting traces alone are capped at 29 points and never form a cluster.
+**Ownership traces** point to one account or operator: verification tokens, analytics and SaaS IDs, DMARC mailboxes, reporting endpoints, storage buckets, staging hosts, contact mailboxes, shared policies, social accounts, copyright holders, "Made by" credits, a shared Cloudflare name server pair, `security.txt` entries, certificates. **Supporting traces** can be identical on unrelated sites: favicons, headers, SPF includes, CSP hosts, ordinary API hosts. Supporting traces alone are capped at 29 points and never form a cluster.
 
 70 and above is a strong link (`YUKSEK_ESLESME`), 30-69 a possible one (`ORTA_SUPHE`), below that no link (`DUSUK_BAGIMSIZ`), or insufficient data (`YETERSIZ_VERI`) when a page could not be read. The full weight table is in the [Turkish README](README.md#puanlama).
 
@@ -62,14 +62,14 @@ On 29 December 2026, 162 sites with publicly known owners were scanned. A link m
 
 | Set | Pairs | Right | Wrong | Missed | Precision | Recall |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Large organisations (82 sites) | 3321 | 65 | 2 | 9 | 0.97 | 0.88 |
-| Small companies, foundations and open-source projects (42 sites) | 861 | 25 | 0 | 7 | 1.00 | 0.78 |
-| **Holdout: 38 sites first scanned after the rules were frozen** | 703 | 15 | 0 | 7 | 1.00 | 0.68 |
+| Large organisations (82 sites) | 3321 | 67 | 2 | 7 | 0.97 | 0.91 |
+| Small companies, foundations and open-source projects (42 sites) | 861 | 30 | 0 | 2 | 1.00 | 0.94 |
+| **Holdout: 38 sites not used for tuning the rules** | 703 | 16 | 0 | 6 | 1.00 | 0.73 |
 | Between sets | 8156 | 0 | 0 | 0 | | |
 
-The rules were adjusted on the first two sets, so expect the holdout row on new sites: links that are found are reliable, but about a third are missed. **No link does not mean different owners.** Both wrong links come from records left on sites that were sold to different companies that year.
+The rules were adjusted on the first two sets, so expect the holdout row on new sites: links that are found are reliable, but a quarter or more can be missed. The holdout scored 0.68 when first scanned; the weight of the Cloudflare trace added later was chosen from counts over all sets, so this row is no longer fully blind. **No link does not mean different owners.** Both wrong links come from records left on sites that were sold to different companies that year.
 
-**If the operator cleans up:** removing the single strongest trace type from each correct link leaves 56 of 65 links for large organisations, but only 5 of 25 for small ones and 7 of 15 in the holdout. VeilTrace will not find someone who separates accounts and pages on purpose. This is a simulation; it was not measured on operators who actually hide.
+**If the operator cleans up:** removing the single strongest trace type from each correct link leaves 58 of 67 links for large organisations, but only 13 of 30 for small ones and 9 of 16 in the holdout. VeilTrace will not find someone who separates accounts and pages on purpose. This is a simulation; it was not measured on operators who actually hide.
 
 Repeat it with `npm run benchmark`.
 

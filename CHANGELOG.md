@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 0.7.0
+
+- Yeni iz: bir sitedeki "Made by X", "X tarafından yapıldı" veya telif adı, taranan diğer sitenin adıysa bağ kuruluyor.
+- Yeni iz: aynı Cloudflare ad sunucusu çifti. Ölçümde ilgili 39 çiftin 28'inde, ilgisiz 1339 çiftin hiçbirinde görüldü.
+- `--history` bağlantı koparsa yeniden deniyor. Bakılamayan her site için neden yazıyor.
+- Çok eski arşiv kopyaları alan adının önceki sahibine ait olabileceği için artık kullanılmıyor.
+- İçeriği JavaScript ile yüklenen sayfalarda uyarı çıkıyor.
+- Sayfa okuma baştan yazıldı: çok büyük veya kötü niyetli bir sayfa artık programı kilitleyemiyor.
+- Uzak sunuculara bağlanırken Node.js'in kısa süre sınırına takılma ihtimali azaltıldı.
+
 ## 0.6.0
 
 - Windows programı: `VeilTrace.exe` indirilip çift tıklanarak çalışıyor. Kurulum, Node.js veya komut gerekmiyor.
