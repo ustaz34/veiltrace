@@ -60,11 +60,11 @@ function archiveFetch(
     }
     let res = await safeFetch(url, options);
     for (const wait of ARCHIVE_RETRY_MS) {
-      if (res.status !== 429) break;
+      if (res.status !== 429 && res.status !== 503) break;
       await sleep(wait);
       res = await safeFetch(url, options);
     }
-    if (res.status === 429) archivePausedUntil = Date.now() + ARCHIVE_PAUSE_MS;
+    if (res.status === 429 || res.status === 503) archivePausedUntil = Date.now() + ARCHIVE_PAUSE_MS;
     return res;
   });
   archiveQueue = request.then(

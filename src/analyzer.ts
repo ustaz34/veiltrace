@@ -15,6 +15,11 @@ import {
   extractTelemetryIds,
 } from "./extractors/http.js";
 import {
+  collectInfraHosts,
+  extractSiteIdentity,
+  parseInfraHosts,
+} from "./extractors/identity.js";
+import {
   analyzeBundlePayloads,
   fetchAndAnalyzeBundles,
 } from "./extractors/jsBundle.js";
@@ -132,8 +137,9 @@ export async function analyzeDomain(
   const userAgent = options?.userAgent ?? DEFAULT_USER_AGENT;
   const warnings: string[] = [];
 
-  const [dnsSignals, tlsSanDomains, page] = await Promise.all([
+  const [dnsSignals, infraHosts, tlsSanDomains, page] = await Promise.all([
     collectDnsSignals(domain, warnings),
+    collectInfraHosts(domain),
     scanSilentSignals
       ? fetchTlsSanDomains(domain, Math.min(timeoutMs, 5_000), warnings)
       : [],
@@ -214,6 +220,8 @@ export async function analyzeDomain(
       tlsSanDomains,
       waybackDeletedTraces,
       redirectTargets: page.redirectTargets,
+      siteIdentity: extractSiteIdentity(html, domain),
+      infraHosts,
     },
     bundleScan: bundles?.summary,
   };
@@ -294,6 +302,12 @@ export function analyzeOfflineFixture(fixture: OfflineDomainFixture): DomainDna 
         domain
       ),
       redirectTargets: [],
+      siteIdentity: extractSiteIdentity(html, domain),
+      infraHosts: parseInfraHosts(
+        fixture.nameservers ?? [],
+        fixture.mailServers ?? [],
+        domain
+      ),
     },
     bundleScan: bundles.summary,
   };

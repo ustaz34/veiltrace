@@ -187,7 +187,8 @@ const layerNames = {
   waybackDeletedTraces: "Arşivde kalan silinmiş izler", bundleGhostConstants: "JS paketindeki adresler",
   securityTxtSignals: "security.txt kayıtları", tlsSanDomains: "Sertifikadaki diğer adlar",
   cspCustomDomains: "CSP'de izin verilen adresler", faviconHashes: "Favicon özeti",
-  spfIncludes: "SPF kayıtları", customHeaderSignature: "Özel başlıklar", redirectTargets: "Yönlendirme hedefi"
+  spfIncludes: "SPF kayıtları", customHeaderSignature: "Özel başlıklar", redirectTargets: "Yönlendirme hedefi",
+  siteIdentity: "Sayfadaki işletici bilgisi", infraHosts: "Ad ve posta sunucuları"
 };
 
 function showDomain(domain, button) {

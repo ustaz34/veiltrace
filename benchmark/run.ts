@@ -84,6 +84,7 @@ for (const set of [...Object.keys(groups), "all"]) {
 
 console.log("\n=== sites");
 for (const p of profiles) {
+  if (p.signals.siteIdentity.length) console.log(`  id ${p.domain}: ${p.signals.siteIdentity.slice(0, 8).join(", ")}`);
   const counts = Object.entries(p.signals).filter(([, v]) => v.length).map(([k, v]) => `${k}:${v.length}`);
   console.log(`  ${p.domain} ${p.status} ${p.httpStatus ?? ""} ${p.error ?? ""} ${p.warnings.join("; ")} | ${counts.join(" ")}`);
 }

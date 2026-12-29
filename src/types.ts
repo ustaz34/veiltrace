@@ -12,6 +12,8 @@ export interface DomainSignals {
   tlsSanDomains: string[];
   waybackDeletedTraces: string[];
   redirectTargets: string[];
+  siteIdentity: string[];
+  infraHosts: string[];
 }
 
 export interface BundleScanSummary {
@@ -127,6 +129,8 @@ export interface OfflineDomainFixture {
   faviconContent?: string;
   securityTxt?: string;
   tlsSanRaw?: string;
+  nameservers?: string[];
+  mailServers?: string[];
   historicalHtml?: string;
 }
 

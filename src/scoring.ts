@@ -23,6 +23,7 @@ const OWNERSHIP_LAYERS = new Set<keyof DomainSignals>([
   "reportingEndpoints",
   "securityTxtSignals",
   "tlsSanDomains",
+  "infraHosts",
 ]);
 
 const NON_PUBLIC_LABELS =
@@ -43,6 +44,10 @@ export function evidenceStrength(
   if (OWNERSHIP_LAYERS.has(layer)) return "ownership";
   if (layer === "redirectTargets") {
     return value.includes("->") ? "ownership" : "supporting";
+  }
+  if (layer === "siteIdentity") {
+    // One-word names ("acme") are too common to identify an owner.
+    return /^holder:\S+$/.test(value) ? "supporting" : "ownership";
   }
   if (layer !== "bundleGhostConstants" && layer !== "waybackDeletedTraces") {
     return "supporting";
@@ -121,15 +126,17 @@ function sharedOrDirect(
   return shared;
 }
 
-/** Shared mailboxes, plus a mailbox that one site keeps on the other's domain. */
+/** Shared values, plus a mailbox or policy that one site keeps on the other's domain. */
 function sharedMailboxes(
   a: DomainDna,
   b: DomainDna,
-  layer: "dmarcTargets" | "securityTxtSignals"
+  layer: "dmarcTargets" | "securityTxtSignals" | "siteIdentity"
 ): string[] {
   const onDomain = (from: DomainDna, to: DomainDna) =>
     from.signals[layer].filter((v) => {
-      const host = v.match(/mailto:[^@\s]+@([a-z0-9.-]+)$/)?.[1];
+      const host = v.match(
+        /(?:(?:mailto|mail):[^@\s]+@|^policy:)([a-z0-9.-]+)$/
+      )?.[1];
       return host !== undefined && isSameOrSubdomain(host, to.domain);
     });
   return uniqueSorted([
@@ -137,6 +144,13 @@ function sharedMailboxes(
     ...onDomain(a, b),
     ...onDomain(b, a),
   ]);
+}
+
+function hostsUnder(profile: DomainDna, domain: string): string[] {
+  return [
+    ...profile.signals.infraHosts,
+    ...profile.signals.spfIncludes.map((host) => `spf:${host}`),
+  ].filter((v) => isSameOrSubdomain(v.slice(v.indexOf(":") + 1), domain));
 }
 
 function sharedValues(
@@ -149,7 +163,14 @@ function sharedValues(
       return sharedHistory(a, b);
     case "dmarcTargets":
     case "securityTxtSignals":
+    case "siteIdentity":
       return sharedMailboxes(a, b, layer);
+    case "infraHosts":
+      // Sharing a provider proves nothing; running on the other site's servers does.
+      return uniqueSorted([
+        ...hostsUnder(a, b.domain),
+        ...hostsUnder(b, a.domain),
+      ]);
     case "tlsSanDomains":
       return sharedOrDirect(a, b, layer, "+");
     case "redirectTargets":

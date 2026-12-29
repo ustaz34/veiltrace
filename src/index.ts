@@ -14,3 +14,4 @@ export * from "./reporters/htmlReport.js";
 export * from "./mcp/server.js";
 export * from "./labels.js";
 export * from "./net.js";
+export * from "./extractors/identity.js";

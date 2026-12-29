@@ -1,6 +1,6 @@
 import type { DomainSignals } from "./types.js";
 
-export const VERSION = "0.4.2";
+export const VERSION = "0.5.0";
 
 export const DEFAULT_USER_AGENT =
   `VeilTrace/${VERSION} (+https://github.com/ustaz34/veiltrace)`;
@@ -292,6 +292,8 @@ export interface SignalRule {
 export const SIGNAL_RULES: readonly SignalRule[] = [
   { key: "dnsVerifications", label: "Sahiplik Doğrulama Token'ı", weight: 50 },
   { key: "redirectTargets", label: "Yönlendirme Hedefi", weight: 45 },
+  { key: "siteIdentity", label: "Sayfadaki İşletici Bilgisi", weight: 35 },
+  { key: "infraHosts", label: "Diğer Sitenin Sunucusu", weight: 35 },
   { key: "telemetryIds", label: "Analitik veya SaaS Kimliği", weight: 45 },
   { key: "dmarcTargets", label: "DMARC Rapor Adresi", weight: 40 },
   { key: "reportingEndpoints", label: "HTTP Raporlama Ucu", weight: 40 },

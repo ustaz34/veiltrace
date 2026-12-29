@@ -1,6 +1,6 @@
 {
   "name": "veiltrace",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "description": "Finds the public traces that link websites to one operator: DNS tokens, analytics IDs, certificates, JS bundles and more. Zero runtime dependencies, offline HTML report, MCP server.",
   "type": "module",
   "main": "./dist/index.js",

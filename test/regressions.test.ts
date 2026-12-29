@@ -11,6 +11,7 @@ import {
   classifyResponse,
   compareCorpus,
   extractMetaVerifications,
+  extractSiteIdentity,
   extractTelemetryIds,
   fetchWaybackDeletedTraces,
   generateHtmlReport,
@@ -373,4 +374,33 @@ test("history reads the closest copy and reports what is gone", async (t) => {
     traces: ["wayback:gtm:GTM-OLD1234"],
   });
   assert.match(seen[1], /\/web\/20260101000000id_\/https:\/\/a\.invalid\/$/);
+});
+
+test("operator details on the page are read and linked", () => {
+  const html = `<meta name="twitter:site" content="@AcmeLabs">
+    <a href="mailto:Info@acme.example.org?subject=x">mail</a>
+    <a class="x" href="https://www.acme-legal.org/privacy-policy">privacy</a>
+    <a href="https://policies.google.com/privacy">Google</a>
+    <footer>&copy; 2019-2026 <a href="/">Acme Labs Inc.</a> All rights reserved.</footer>`;
+  assert.deepEqual(extractSiteIdentity(html, "a.example"), [
+    "holder:acme labs inc",
+    "mail:info@acme.example.org",
+    "policy:acme-legal.org",
+    "social:x:acmelabs",
+  ]);
+  assert.equal(compare(same({ html: "© 2026 Acme Labs" })).reports[0].score, 35);
+  assert.equal(compare(same({ html: "© 2026 Acme" })).reports[0].score, 29);
+  assert.equal(compare(same({ html: "© 2026 All rights reserved" })).reports[0].score, 0);
+});
+
+test("a policy or a mail server on the other site links them", () => {
+  const policy = compare([
+    { html: '<a href="https://site1.example/legal/privacy">p</a>' },
+    {},
+  ]);
+  assert.equal(policy.reports[0].score, 35);
+  const mail = compare([{ mailServers: ["mx.site1.example"] }, {}]);
+  assert.equal(mail.reports[0].score, 35);
+  const provider = compare(same({ nameservers: ["ns1.some-host.example"] }));
+  assert.equal(provider.reports[0].score, 0);
 });
