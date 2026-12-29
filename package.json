@@ -28,7 +28,8 @@
     "demo:html": "tsx src/cli.ts --fixture fixtures/scenario-shell-network.json --html veiltrace-report.html",
     "mcp": "tsx src/cli.ts --mcp",
     "test": "tsx --test test/veiltrace.test.ts test/regressions.test.ts",
-    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+    "prepublishOnly": "npm run typecheck && npm test && npm run build",
+    "benchmark": "tsx benchmark/run.ts"
   },
   "keywords": [
     "osint",
@@ -45,7 +46,6 @@
   "engines": {
     "node": ">=20.0.0"
   },
-  "dependencies": {},
   "devDependencies": {
     "@types/node": "^22.10.0",
     "tsx": "^4.19.2",
