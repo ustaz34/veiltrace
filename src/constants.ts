@@ -1,6 +1,6 @@
 import type { DomainSignals } from "./types.js";
 
-export const VERSION = "0.4.1";
+export const VERSION = "0.4.2";
 
 export const DEFAULT_USER_AGENT =
   `VeilTrace/${VERSION} (+https://github.com/ustaz34/veiltrace)`;

@@ -76,13 +76,67 @@ function archiveFetch(
 
 export interface WaybackResult {
   traces: string[];
+  /** Capture time of the copy that was read, as YYYYMMDDhhmmss. */
+  snapshot?: string;
   /** Set when the archive could not be read, as opposed to holding nothing. */
   warning?: string;
 }
 
+interface Snapshot {
+  timestamp: string;
+  original: string;
+}
+
+class ArchiveError extends Error {}
+
+async function readArchive(
+  url: string,
+  options: SafeFetchOptions
+): Promise<string> {
+  const res = await archiveFetch(url, options);
+  if (!res.ok) throw new ArchiveError(`HTTP ${res.status}`);
+  return res.text().trim();
+}
+
 /**
- * Reads the oldest archived copy from the last 12 months and returns the traces
- * that the live site no longer carries.
+ * Asks the availability API first: it is meant for single lookups. It misses
+ * some captures, so the heavier CDX index is asked only when it finds none.
+ */
+async function findSnapshot(
+  domain: string,
+  options: SafeFetchOptions
+): Promise<Snapshot | undefined> {
+  const from = new Date();
+  from.setFullYear(from.getFullYear() - 1);
+  const stamp = from.toISOString().slice(0, 10).replace(/-/g, "");
+
+  const answer = JSON.parse(
+    (await readArchive(
+      `https://archive.org/wayback/available?url=${encodeURIComponent(domain)}&timestamp=${stamp}`,
+      options
+    )) || "{}"
+  ) as {
+    archived_snapshots?: { closest?: { timestamp?: string; status?: string } };
+  };
+  const closest = answer.archived_snapshots?.closest;
+  if (closest?.timestamp && closest.status === "200") {
+    return { timestamp: closest.timestamp, original: `https://${domain}/` };
+  }
+
+  const rows = JSON.parse(
+    (await readArchive(
+      `https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(domain)}` +
+        `&from=${stamp}&output=json&fl=timestamp,original&filter=statuscode:200&limit=1`,
+      options
+    )) || "[]"
+  ) as string[][];
+  const [timestamp, original] = rows[1] ?? [];
+  return timestamp && original ? { timestamp, original } : undefined;
+}
+
+/**
+ * Reads the archived copy from about a year ago and returns the traces that
+ * the live site no longer carries.
  */
 export async function fetchWaybackDeletedTraces(
   domain: string,
@@ -91,38 +145,24 @@ export async function fetchWaybackDeletedTraces(
   timeoutMs = DEFAULT_TIMEOUT_MS,
   userAgent = DEFAULT_USER_AGENT
 ): Promise<WaybackResult> {
-  // The archive is slower than the sites it stores.
-  const options = { timeoutMs: Math.max(timeoutMs, 30_000), userAgent, maxBytes: DEFAULT_MAX_HTML_BYTES };
+  const options = {
+    // The archive is slower than the sites it stores.
+    timeoutMs: Math.max(timeoutMs, 30_000),
+    userAgent,
+    maxBytes: DEFAULT_MAX_HTML_BYTES,
+  };
   try {
-    const from = new Date();
-    from.setFullYear(from.getFullYear() - 1);
-    const fromStamp = from.toISOString().slice(0, 10).replace(/-/g, "");
+    const found = await findSnapshot(domain, options);
+    if (!found) return { traces: [], warning: "Wayback: arşiv kopyası bulunamadı" };
 
-    const index = await archiveFetch(
-      `https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(domain)}` +
-        `&from=${fromStamp}&output=json&fl=timestamp,original&filter=statuscode:200&limit=1`,
+    const html = await readArchive(
+      `https://web.archive.org/web/${found.timestamp}id_/${found.original}`,
       options
     );
-    if (!index.ok) {
-      return { traces: [], warning: `Wayback: HTTP ${index.status}` };
-    }
-
-    const body = index.text().trim();
-    const rows = (body ? JSON.parse(body) : []) as string[][];
-    const [timestamp, originalUrl] = rows[1] ?? [];
-    if (!timestamp || !originalUrl) return { traces: [] };
-
-    const snapshot = await archiveFetch(
-      `https://web.archive.org/web/${timestamp}id_/${originalUrl}`,
-      options
-    );
-    if (!snapshot.ok) {
-      return { traces: [], warning: `Wayback: HTTP ${snapshot.status}` };
-    }
-
     return {
+      snapshot: found.timestamp,
       traces: extractDeletedHistoricalTraces(
-        snapshot.text(),
+        html,
         currentTelemetryIds,
         currentGhostConstants,
         domain

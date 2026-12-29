@@ -38,5 +38,27 @@
     "n11": ["n11.com"],
     "sahibinden": ["sahibinden.com"],
     "FreeBSD": ["freebsd.org"]
+  },
+  "small": {
+    "Fastmail": ["fastmail.com", "pobox.com", "topicbox.com"],
+    "Tuta": ["tuta.com", "tutanota.com"],
+    "Framasoft": ["framasoft.org", "joinpeertube.org", "framablog.org"],
+    "SourceHut": ["sourcehut.org", "sr.ht"],
+    "Panic": ["panic.com", "play.date"],
+    "Tailwind Labs": ["tailwindcss.com", "headlessui.com", "heroicons.com"],
+    "VoidZero": ["voidzero.dev", "vite.dev", "vitest.dev", "rolldown.rs"],
+    "ISRG": ["letsencrypt.org", "abetterinternet.org", "divviup.org", "memorysafety.org"],
+    "DuckDuckGo": ["duckduckgo.com", "spreadprivacy.com"],
+    "T3 Vakfı": ["t3vakfi.org", "teknofest.org", "deneyap.org"],
+    "Kodluyoruz": ["kodluyoruz.org", "patika.dev"],
+    "Adafruit": ["adafruit.com", "circuitpython.org"],
+    "Prusa Research": ["prusa3d.com", "printables.com"],
+    "KDE": ["kde.org", "krita.org"],
+    "SQLite": ["sqlite.org"],
+    "curl": ["curl.se"],
+    "Lichess": ["lichess.org"],
+    "GIMP": ["gimp.org"],
+    "Plausible": ["plausible.io"],
+    "Posteo": ["posteo.de"]
   }
 }

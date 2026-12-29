@@ -43,6 +43,8 @@ export interface DomainDna {
   error?: string;
   /** Lookups that failed, so that "nothing found" is never confused with "not checked". */
   warnings: string[];
+  /** Capture time of the archived copy that was compared (YYYYMMDDhhmmss). */
+  archivedAt?: string;
   signals: DomainSignals;
   bundleScan?: BundleScanSummary;
 }

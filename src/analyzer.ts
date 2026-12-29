@@ -168,6 +168,7 @@ export async function analyzeDomain(
   const bundleGhostConstants = bundles?.ghostConstants ?? [];
 
   let waybackDeletedTraces: string[] = [];
+  let archivedAt: string | undefined;
   if (options?.includeHistory) {
     const history = await fetchWaybackDeletedTraces(
       domain,
@@ -177,7 +178,13 @@ export async function analyzeDomain(
       userAgent
     );
     waybackDeletedTraces = history.traces;
+    archivedAt = history.snapshot;
     if (history.warning) warnings.push(history.warning);
+    if (!readable && waybackDeletedTraces.length > 0) {
+      warnings.push(
+        "Wayback: canlı sayfa okunamadı, arşivdeki izlerin silindiği doğrulanamadı"
+      );
+    }
   }
 
   return {
@@ -187,6 +194,7 @@ export async function analyzeDomain(
     fetchedUrl: page.fetchedUrl,
     error: page.error,
     warnings,
+    archivedAt,
     signals: {
       ...dnsSignals,
       dnsVerifications: uniqueSorted([

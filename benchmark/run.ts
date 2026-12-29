@@ -1,21 +1,23 @@
 /**
  * Scans sites whose owners are publicly known and counts right, wrong and
- * missed links. Needs network access: npm run benchmark [-- --history]
- * Archive lookups are best effort: web.archive.org limits shared addresses.
+ * missed links. Needs network access: npm run benchmark
  */
 import { readFile, writeFile } from "node:fs/promises";
 import {
   analyzeDomains,
   buildClusters,
   compareCorpus,
+  comparePair,
   DEFAULT_CLUSTER_THRESHOLD,
+  type DomainDna,
+  type DomainSignals,
   type PairReport,
 } from "../src/index.js";
 
 const groups = JSON.parse(
   await readFile(new URL("groups.json", import.meta.url), "utf8")
 ) as Record<string, Record<string, string[]>>;
-// The rules were adjusted after looking at "tuning"; only "holdout" is a fair test.
+// The rules were adjusted after looking at "tuning"; "holdout" and "small" are fair tests.
 const owner = new Map<string, string>();
 const setOf = new Map<string, string>();
 for (const [set, owners] of Object.entries(groups)) {
@@ -28,7 +30,6 @@ for (const [set, owners] of Object.entries(groups)) {
 }
 
 const profiles = await analyzeDomains([...owner.keys()], {
-  includeHistory: process.argv.includes("--history"),
   timeoutMs: 20_000,
 });
 const status = new Map(profiles.map((p) => [p.domain, p.status]));
@@ -56,7 +57,30 @@ for (const set of [...Object.keys(groups), "across sets"]) {
   console.log("missed:\n" + missed.map((r) => `${describe(r)} [${r.pair.map((d) => status.get(d)).join(", ")}]`).join("\n"));
 }
 console.log("\nclusters:\n" + buildClusters(profiles, all).clusters.map((c) => `  ${c.domains.join(", ")}`).join("\n"));
-console.log("\nhistory links:\n" + all.filter((r) => r.evidence.some((e) => e.key === "waybackDeletedTraces")).map(describe).join("\n"));
+
+// How much an operator must clean up before the link disappears: remove the
+// strongest shared layer from every related pair, again and again.
+const byDomain = new Map(profiles.map((p) => [p.domain, p]));
+const without = (p: DomainDna, layers: Array<keyof DomainSignals>): DomainDna => ({
+  ...p,
+  signals: { ...p.signals, ...Object.fromEntries(layers.map((l) => [l, []])) },
+});
+const related = all.filter((r) => sameOwner(r) && r.score >= DEFAULT_CLUSTER_THRESHOLD);
+console.log("\n=== links left after the strongest layers are cleaned");
+for (const set of [...Object.keys(groups), "all"]) {
+  const pairs = related.filter((r) => set === "all" || setOf.get(r.pair[0]) === set);
+  const left = [0, 1, 2, 3].map((depth) =>
+    pairs.filter((r) => {
+      const layers = [...r.evidence]
+        .sort((a, b) => b.effectiveWeight - a.effectiveWeight)
+        .slice(0, depth)
+        .map((e) => e.key);
+      const [a, b] = r.pair.map((d) => without(byDomain.get(d)!, layers));
+      return comparePair(a, b).score >= DEFAULT_CLUSTER_THRESHOLD;
+    }).length
+  );
+  console.log(`${set}: ${left.join(" -> ")}`);
+}
 
 console.log("\n=== sites");
 for (const p of profiles) {
